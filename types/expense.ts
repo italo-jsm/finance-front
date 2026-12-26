@@ -13,7 +13,14 @@ export type ExpenseCategory =
   | "SUPERMARKET"
   | "OTHER";
 
-export type Expense = {
+export type AdjustmentFields = {
+  adjustmentType?: "FIXED" | "MANUAL";
+  adjustmentIndex?: "SELIC" | "TR" | "IPCA" | "OTHER" | null;
+  amountStatus?: "ESTIMATED" | "CONFIRMED";
+  originalAmount?: number;
+};
+
+export type Expense = AdjustmentFields & {
   expenseId?: string;
   date: string;
   dueDate?: string | null;

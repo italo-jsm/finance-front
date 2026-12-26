@@ -109,6 +109,8 @@ export function ExpenseForm({
                 accountName: account?.name ?? "",
                 dueDate: null,
                 installments: 1,
+                adjustmentType: "FIXED",
+                adjustmentIndex: null,
                 isPaid: false,
                 paidFromAccountId: "",
               });
@@ -154,7 +156,10 @@ export function ExpenseForm({
         {isFixed && !isEditing && (
           <Field id="expense-installments" label="Parcelas mensais" error={fieldErrors.installments}>
             <input {...fieldProps("installments")} type="number" min="1" step="1" value={expense.installments || ""}
-              onChange={(event) => setExpense({ ...expense, installments: event.target.valueAsNumber })} />
+              onChange={(event) => {
+                const installments = event.target.valueAsNumber;
+                setExpense({ ...expense, installments, ...(installments > 1 ? {} : { adjustmentType: "FIXED", adjustmentIndex: null }) });
+              }} />
             <p aria-live="polite" className="mt-2 text-sm text-slate-700 dark:text-slate-200">
               {fixedPlan && expense.value > 0 && Number.isInteger(expense.installments)
                 ? <strong>{expense.installments} × R$ {amountFormat.format(expense.value)} · Total de {fixedBillTotal(expense.value, expense.installments).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}. </strong>
@@ -163,6 +168,31 @@ export function ExpenseForm({
               Registre cada pagamento em Vencimentos.
             </p>
           </Field>
+        )}
+
+        {fixedPlan && (
+          <div className="space-y-3 rounded-lg bg-blue-50 p-3 dark:bg-slate-800">
+            <Field id="expense-adjustment" label="Tipo de reajuste">
+              <select className={inputClass} id="expense-adjustment" value={expense.adjustmentType ?? "FIXED"}
+                onChange={e => setExpense({ ...expense, adjustmentType: e.target.value === "MANUAL" ? "MANUAL" : "FIXED", adjustmentIndex: null })}>
+                <option value="FIXED">Fixo</option>
+                <option value="MANUAL">Variável manual</option>
+              </select>
+            </Field>
+            {expense.adjustmentType === "MANUAL" && (
+              <Field id="expense-index" label="Índice de referência (opcional)">
+                <select className={inputClass} id="expense-index" value={expense.adjustmentIndex ?? ""}
+                  onChange={e => setExpense({ ...expense, adjustmentIndex: (e.target.value || null) as Expense["adjustmentIndex"] })}>
+                  <option value="">Sem índice</option>
+                  <option value="SELIC">Selic</option>
+                  <option value="TR">TR</option>
+                  <option value="IPCA">IPCA</option>
+                  <option value="OTHER">Outro</option>
+                </select>
+                <p className="mt-2 text-sm">O índice é informativo. Confirme o valor no boleto.</p>
+              </Field>
+            )}
+          </div>
         )}
 
         {!isFixed && <div className="rounded-lg bg-blue-50 dark:bg-slate-800">

@@ -114,3 +114,17 @@ test('conta fixa parcelada mostra valor mensal, total e primeiro vencimento sem 
   assert.match(html, /12 × R\$ 127,00 · Total de R\$\s1\.524,00/);
   assert.doesNotMatch(html, /Despesa paga/);
 });
+
+test('reajuste manual só aparece em conta fixa parcelada e o índice é informativo', () => {
+  const { ExpenseForm } = require('../components/ExpenseForm.tsx');
+  const { adjustmentFields } = require('../lib/installments.ts');
+  const plan = { ...expense, expenseId: undefined, value: 127, installments: 12, adjustmentType: 'MANUAL', adjustmentIndex: 'SELIC' };
+  const props = { expense: plan, accounts: [{ accountId: 'f', accountType: 'FIXED_BILL', dueDay: 20, name: 'Impostos' }], fieldErrors: {}, isEditing: false };
+  assert.match(markup(ExpenseForm, props), /Tipo de reajuste/);
+  assert.match(markup(ExpenseForm, props), /índice é informativo/);
+  assert.doesNotMatch(markup(ExpenseForm,{ ...props, expense: { ...plan, installments: 1 } }), /Tipo de reajuste/);
+  assert.deepEqual(adjustmentFields(plan,true), { adjustmentType:'MANUAL', adjustmentIndex:'SELIC' });
+  assert.deepEqual(adjustmentFields(plan,false), {});
+  assert.deepEqual(adjustmentFields({ ...plan, installments:1 },true), {});
+});
+

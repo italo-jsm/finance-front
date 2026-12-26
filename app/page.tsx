@@ -23,7 +23,7 @@ import { ExpenseModal } from "@/components/ExpenseModal";
 import { ExpenseHistoryTable, type ExpenseHistoryFilters } from "@/components/ExpenseHistoryTable";
 import { buildAccountPayload } from "@/lib/accountForm";
 import { accountsApiUrl, expensesApiUrl } from "@/lib/config";
-import { fixedBillTotal } from "@/lib/installments";
+import { adjustmentFields, fixedBillTotal } from "@/lib/installments";
 import { getCurrentDuePeriod, type DuePeriod } from "@/lib/dueDatesApi";
 
 import { expensePaymentFields } from '@/lib/expensePayment';
@@ -75,7 +75,7 @@ const createEmptyExpense = (): Expense => ({
   paidFromAccountId: "",
 });
 
-type ExpenseApiItem = Partial<{
+type ExpenseApiItem = import("../types/expense").AdjustmentFields & Partial<{
   expenseId: string;
   id: string;
   description: string;
@@ -260,6 +260,10 @@ function normalizeExpense(apiExpense: ExpenseApiItem, accounts: AccountSummary[]
     expenseId: apiExpense.expenseId ?? apiExpense.id,
     date: apiExpense.expenseDate ?? apiExpense.eventDate ?? apiExpense.date ?? "",
     dueDate: apiExpense.dueDate,
+    adjustmentType: apiExpense.adjustmentType,
+    adjustmentIndex: apiExpense.adjustmentIndex,
+    amountStatus: apiExpense.amountStatus,
+    originalAmount: apiExpense.originalAmount,
     effectiveDueDate: apiExpense.effectiveDueDate,
     description: apiExpense.description ?? "",
     value: typeof amount === "number" ? amount : Number(amount) || 0,
@@ -271,8 +275,9 @@ function normalizeExpense(apiExpense: ExpenseApiItem, accounts: AccountSummary[]
   };
 }
 
-function buildExpensePayload(expense: Expense) {
+function buildExpensePayload(expense: Expense, fixed: boolean) {
   return {
+    ...adjustmentFields(expense, fixed),
     description: expense.description.trim(),
     amount: expense.value,
     eventDate: expense.date,
@@ -793,7 +798,7 @@ export default function Home() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify(buildExpensePayload(submitted)),
+        body: JSON.stringify(buildExpensePayload(submitted, isFixed && !expenseId)),
         signal: controller.signal,
       });
 
