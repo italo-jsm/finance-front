@@ -82,7 +82,7 @@ export function DueDatesSection({
       renderPayment={item => {
         if (!item.paymentTarget) return null;
         if (selected?.id === item.id) return <ExpensePaymentForm
-          expense={{ description: item.name, adjustmentType: item.adjustmentType, value: (item.amount - item.paid) / 100 }}
+          expense={{ description: item.name, adjustmentType: item.adjustmentType, estimateRevision: item.estimateRevision, value: (item.amount - item.paid) / 100 }}
           accounts={accounts}
           busy={busy}
           invoice={item.paymentTarget.type === "card"}

@@ -14,6 +14,7 @@ export type ExpenseCategory =
   | "OTHER";
 
 export type AdjustmentFields = {
+  estimateRevision?: number;
   adjustmentType?: "FIXED" | "MANUAL";
   adjustmentIndex?: "SELIC" | "TR" | "IPCA" | "OTHER" | null;
   amountStatus?: "ESTIMATED" | "CONFIRMED";

@@ -4,7 +4,7 @@ import type { Expense } from '../types/expense';
 import type { AccountSummary } from '../types/account';
 import { billCents, localToday, paymentMethods, validateExpensePayment, type ExpensePaymentPayload } from '../lib/expensePayment';
 export function ExpensePaymentForm({ expense, accounts, busy, error, onSubmit, onCancel, invoice = false }: {
-  expense: Pick<Expense, 'description' | 'value' | 'adjustmentType'>; accounts: AccountSummary[]; busy: boolean; error?: string; invoice?: boolean;
+  expense: Pick<Expense, 'description' | 'value' | 'adjustmentType' | 'estimateRevision'>; accounts: AccountSummary[]; busy: boolean; error?: string; invoice?: boolean;
   onSubmit: (payload: ExpensePaymentPayload) => void; onCancel: () => void;
 }) {
   const [payload, setPayload] = useState<ExpensePaymentPayload>({ paidFromAccountId: '', paymentDate: localToday(), paymentMethod: '' });
@@ -22,7 +22,7 @@ export function ExpensePaymentForm({ expense, accounts, busy, error, onSubmit, o
     if (!manual) return onSubmit(payload);
     if (cents == null) return setValidation("Informe o valor positivo do boleto com até duas casas decimais.");
     onSubmit({ ...payload, adjustment: {
-      expectedAmount: expense.value, confirmedAmount: cents / 100, propagateToFuture: propagate,
+      expectedAmount: expense.value, confirmedAmount: cents / 100, propagateToFuture: propagate, estimateRevision: expense.estimateRevision,
     } });
   }
   const inputClass = 'mt-1 w-full rounded-md border border-slate-400 bg-white p-2 text-slate-900 dark:bg-slate-900 dark:text-slate-100';

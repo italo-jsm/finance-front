@@ -2,7 +2,7 @@ import type { Expense } from '../types/expense';
 import type { AccountSummary } from '../types/account';
 
 export type ExpensePaymentPayload = { paidFromAccountId: string; paymentDate: string; paymentMethod: string;
-  adjustment?: { expectedAmount: number; confirmedAmount: number; propagateToFuture: boolean };
+  adjustment?: { expectedAmount: number; confirmedAmount: number; propagateToFuture: boolean; estimateRevision?: number };
 };
 export const paymentMethods: Record<string, string> = { PIX: 'PIX', DEBIT: 'Débito', CASH: 'Dinheiro', TRANSFER: 'Transferência' };
 export function localToday() {

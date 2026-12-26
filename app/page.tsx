@@ -261,6 +261,7 @@ function normalizeExpense(apiExpense: ExpenseApiItem, accounts: AccountSummary[]
     date: apiExpense.expenseDate ?? apiExpense.eventDate ?? apiExpense.date ?? "",
     dueDate: apiExpense.dueDate,
     adjustmentType: apiExpense.adjustmentType,
+    estimateRevision: apiExpense.estimateRevision,
     adjustmentIndex: apiExpense.adjustmentIndex,
     amountStatus: apiExpense.amountStatus,
     originalAmount: apiExpense.originalAmount,

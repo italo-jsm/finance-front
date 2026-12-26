@@ -87,6 +87,7 @@ export async function loadDueItems(
       return [{ id: expense.id, name: expense.description || account.name, accountName: account.name,
         ...(expense.adjustmentType === "MANUAL" ? {
           adjustmentType: expense.adjustmentType, adjustmentIndex: expense.adjustmentIndex,
+          estimateRevision: expense.estimateRevision,
           amountStatus: expense.amountStatus, originalAmount: expense.originalAmount,
         } : {}),
         type: "fixed", due, amount, paid,

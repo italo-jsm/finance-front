@@ -362,3 +362,35 @@ test('salvar conta fixa fora do período inclui a despesa na consulta e abre o m
     global.window = previousWindow;
   }
 });
+
+test('previsão desatualizada recarrega o plano e exige nova confirmação', async () => {
+  let revision = 2;
+  let sends = 0;
+  global.fetch = async (url, options) => {
+    if (options?.method === 'POST') {
+      sends++;
+      revision++;
+      return new Response(null, { status: 409 });
+    }
+    if (url.includes('/expenses')) return Response.json({ expenses: [
+      { ...bill, adjustmentType: 'MANUAL', estimateRevision: revision, amountStatus: 'ESTIMATED' }
+    ] });
+    return Response.json([account(1000)]);
+  };
+  const r = runtime();
+  await r.settle(); r.menu('transactions'); await r.settle();
+  const open = () => {
+    const list = r.props('ExpenseList');
+    list.onPay(list.expenses[0]); r.render();
+    return r.props('ExpensePaymentForm');
+  };
+  const form = open();
+  assert.equal(form.expense.estimateRevision, 2);
+  form.onSubmit({paidFromAccountId:'a',paymentDate:'2026-10-12',paymentMethod:'PIX',
+    adjustment:{expectedAmount:200,confirmedAmount:210,propagateToFuture:true,estimateRevision:2}});
+  await r.settle();
+  assert.equal(r.node('ExpensePaymentForm'), null);
+  assert.equal(open().expense.estimateRevision, 3);
+  assert.equal(sends,1);
+  r.unmount();
+});
