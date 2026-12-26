@@ -128,3 +128,12 @@ test('reajuste manual só aparece em conta fixa parcelada e o índice é informa
   assert.deepEqual(adjustmentFields({ ...plan, installments:1 },true), {});
 });
 
+test('boleto manual exige valor explícito e não propaga por padrão', () => {
+  const { ExpensePaymentForm } = require('../components/ExpensePaymentForm.tsx');
+  const props = { expense: { ...expense, adjustmentType:'MANUAL', amountStatus:'ESTIMATED' }, accounts:[account] };
+  const html = markup(ExpensePaymentForm,props);
+  assert.match(html,/Valor do boleto/);
+  assert.match(html,/Usar este valor como estimativa/);
+  assert.doesNotMatch(html,/checked=""/);
+  assert.doesNotMatch(markup(ExpensePaymentForm,{...props,expense}),/Valor do boleto/);
+});

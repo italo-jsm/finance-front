@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { DueDatesSchedule } from "./DueDatesSchedule";
+import { ExpenseAdjustmentHistory } from "./ExpenseAdjustmentHistory";
 import { ExpensePaymentForm } from "./ExpensePaymentForm";
 import { useDueItems } from "@/hooks/useDueItems";
 import { getCurrentDuePeriod, type DueItem, type DuePeriod } from "@/lib/dueDatesApi";
@@ -18,10 +19,11 @@ type DueDatesSectionProps = {
   accountsError: string;
   getAccessToken: () => Promise<string>;
   onRetryAccounts: () => void;
+  onRefresh: () => Promise<void>;
 };
 
 export function DueDatesSection({
-  initialPeriod, accounts, accountsLoading, accountsError, getAccessToken, onRetryAccounts,
+  initialPeriod, accounts, accountsLoading, accountsError, getAccessToken, onRetryAccounts, onRefresh,
 }: DueDatesSectionProps) {
   const [period, setPeriod] = useState(() => initialPeriod ?? getCurrentDuePeriod());
   const [selected, setSelected] = useState<DueItem | null>(null);
@@ -49,13 +51,15 @@ export function DueDatesSection({
       if (target.type === "fixed") await payExpense(target.expenseId, payload, token);
       else await payInvoice(target.accountId, target.competence, payload, token);
       setNotice({ text: "Pagamento registrado." });
-      onRetryAccounts();
+      retry();
+      await onRefresh().catch(() => setNotice({ text: "Pagamento registrado. Atualize os dados para conferir o saldo." }));
     } catch (error) {
       setNotice({
         text: error instanceof Error ? error.message : "Não foi possível registrar o pagamento.",
         error: true,
       });
       retry();
+      if (payload.adjustment) await onRefresh().catch(() => undefined);
     } finally {
       setSelected(null);
       submitting.current = false;
@@ -73,10 +77,12 @@ export function DueDatesSection({
       loadError={error}
       onRetry={accountsError ? onRetryAccounts : retry}
       paymentNotice={notice}
+      renderHistory={item => <ExpenseAdjustmentHistory id={String(item.id)} getAccessToken={getAccessToken}
+        originalAmount={item.originalAmount} index={item.adjustmentIndex} />}
       renderPayment={item => {
         if (!item.paymentTarget) return null;
         if (selected?.id === item.id) return <ExpensePaymentForm
-          expense={{ description: item.name, value: (item.amount - item.paid) / 100 }}
+          expense={{ description: item.name, adjustmentType: item.adjustmentType, value: (item.amount - item.paid) / 100 }}
           accounts={accounts}
           busy={busy}
           invoice={item.paymentTarget.type === "card"}

@@ -507,6 +507,7 @@ export default function Home() {
   };
   const payment = useExpensePayment(getAccessToken, refreshAfterReversal, status);
   const paymentProps = {
+    getAccessToken, adjustmentVersion: paymentDataVersion,
     onPay: payment.open, paymentAccounts: accounts,
     paymentBusy: payment.busy, paymentBlockedIds: payment.blockedIds,
   };
@@ -1228,6 +1229,7 @@ export default function Home() {
 
     if (activeMenu === "dueDates") {
       return <DueDatesSection
+        onRefresh={refreshAfterReversal}
         initialPeriod={savedFixedExpensePeriod}
         accounts={accounts}
         accountsLoading={isLoadingAccounts}

@@ -70,13 +70,13 @@ export function useExpensePayment(getAccessToken: () => Promise<string>, refresh
       setMessage(error instanceof Error ? error.message : 'Não foi possível registrar o pagamento.');
       if (sent) {
         uncertain.current.add(id); updateBlocked(); selectedRef.current = null; setSelected(null);
-        if (error instanceof ExpensePaymentApiError && [400, 404].includes(error.status)) {
+        if (payload.adjustment || (error instanceof ExpensePaymentApiError && [400, 404, 409].includes(error.status))) {
           try {
             await refresh();
             if (current !== generation.current) return;
             uncertain.current.delete(id); updateBlocked();
           } catch {
-            if (current === generation.current) setMessage(`${error.message} Não foi possível atualizar os dados.`);
+            if (current === generation.current) setMessage(`${error instanceof Error ? error.message : ""} Não foi possível atualizar os dados.`);
           }
         }
       }

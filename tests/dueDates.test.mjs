@@ -69,7 +69,7 @@ test('mantém a competência original da fatura e o ID da despesa para registrar
     }
     assert.equal(pathname, '/expenses/by-due-date');
     return Response.json([
-      { id: 'parcela', accountId: 'conta-fixa', effectiveDueDate: '2028-03-02', amount: 20, canPay: true },
+      { id: 'parcela', adjustmentType: 'MANUAL', amountStatus: 'ESTIMATED', originalAmount: 19, accountId: 'conta-fixa', effectiveDueDate: '2028-03-02', amount: 20, canPay: true },
       { id: 'parcial', accountId: 'conta-fixa', effectiveDueDate: '2028-03-02', amount: 30, totalPaid: 10, canPay: false },
     ]);
   });
@@ -77,6 +77,10 @@ test('mantém a competência original da fatura e o ID da despesa para registrar
     { accountId: 'cartao', name: 'Cartão', accountType: 'CREDIT_CARD' },
     { accountId: 'conta-fixa', name: 'Internet', accountType: 'FIXED_BILL', dueDay: 2 },
   ], { start: '2028-03-01', end: '2028-03-31' }, 'token', new AbortController().signal);
+  const manual = items.find(item => item.id === 'parcela');
+  assert.equal(manual.adjustmentType, 'MANUAL');
+  assert.equal(manual.amountStatus, 'ESTIMATED');
+  assert.equal(manual.originalAmount, 19);
   assert.deepEqual(items.find(item => item.id === 'parcela').paymentTarget, { type: 'fixed', expenseId: 'parcela' });
   assert.equal(items.find(item => item.id === 'parcial').paymentTarget, undefined);
   const target = items.find(item => item.type === 'card').paymentTarget;

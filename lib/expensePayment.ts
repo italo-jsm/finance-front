@@ -1,7 +1,9 @@
 import type { Expense } from '../types/expense';
 import type { AccountSummary } from '../types/account';
 
-export type ExpensePaymentPayload = { paidFromAccountId: string; paymentDate: string; paymentMethod: string };
+export type ExpensePaymentPayload = { paidFromAccountId: string; paymentDate: string; paymentMethod: string;
+  adjustment?: { expectedAmount: number; confirmedAmount: number; propagateToFuture: boolean };
+};
 export const paymentMethods: Record<string, string> = { PIX: 'PIX', DEBIT: 'Débito', CASH: 'Dinheiro', TRANSFER: 'Transferência' };
 export function localToday() {
   const now = new Date();
@@ -30,4 +32,11 @@ export function validateExpensePayment(payload: ExpensePaymentPayload, accounts:
   if (invoice && payload.paymentDate > localToday()) return 'Informe uma data de pagamento até hoje.';
   if (!invoice && !Object.hasOwn(paymentMethods, payload.paymentMethod)) return 'Escolha a forma de pagamento.';
   return '';
+}
+
+export function billCents(input: string): number | null {
+  const match = /^(\d{1,13})(?:[,.](\d{1,2}))?$/.exec(input.trim());
+  if (!match) return null;
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents > 0 ? cents : null;
 }

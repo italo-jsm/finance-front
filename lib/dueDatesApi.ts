@@ -2,10 +2,10 @@ import { expensesApiUrl } from "./config";
 import { getInvoice } from "./invoicesApi";
 import { getLocalDate } from "./incomeForm";
 import type { AccountSummary } from "@/types/account";
-import type { Expense } from "@/types/expense";
+import type { Expense, AdjustmentFields } from "@/types/expense";
 
 export type DuePeriod = { start: string; end: string };
-export type DueItem = {
+export type DueItem = AdjustmentFields & {
   id: string | number;
   name: string;
   accountName?: string;
@@ -16,7 +16,7 @@ export type DueItem = {
   paymentTarget?: { type: "fixed"; expenseId: string } | { type: "card"; accountId: string; competence: string };
 };
 
-type FixedExpense = {
+type FixedExpense = AdjustmentFields & {
   id: string;
   description: string;
   accountId: string;
@@ -85,6 +85,10 @@ export async function loadDueItems(
       const paid = expense.paymentStatus === "PAID" ? amount :
         Math.min(amount, Math.max(0, toCents(expense.totalPaid ?? expense.payment?.amount ?? 0)));
       return [{ id: expense.id, name: expense.description || account.name, accountName: account.name,
+        ...(expense.adjustmentType === "MANUAL" ? {
+          adjustmentType: expense.adjustmentType, adjustmentIndex: expense.adjustmentIndex,
+          amountStatus: expense.amountStatus, originalAmount: expense.originalAmount,
+        } : {}),
         type: "fixed", due, amount, paid,
         ...(expense.canPay === true && paid < amount ? { paymentTarget: { type: "fixed", expenseId: expense.id } } : {}),
       }];

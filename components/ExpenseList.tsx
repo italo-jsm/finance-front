@@ -45,7 +45,7 @@ function formatDate(date: string, year = false) {
 }
 
 export function ExpenseList({
-  expenses, isLoading, error, onEdit, onDelete, editDisabled, onPay, paymentAccounts, paymentBlockedIds, paymentBusy,
+  expenses, isLoading, error, onEdit, onDelete, editDisabled, onPay, getAccessToken, adjustmentVersion, paymentAccounts, paymentBlockedIds, paymentBusy,
   onReverse, reversingId, reversalBlockedIds, accounts = [], filters = emptyRecentExpenseFilters,
   defaultPeriod, onApplyFilters, onRetry, headingRef, reviewDate, onNewExpense, onViewHistory, onReturnToDraft, feedback,
 }: ExpenseListProps) {
@@ -127,6 +127,7 @@ export function ExpenseList({
                   <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-sm ${rowGrid}`}>
                     <span className="break-words font-semibold">
                       {item.description}
+                      {item.amountStatus === "ESTIMATED" && <span className="block text-xs font-normal">Estimado</span>}
                       {item.installments > 1 && <span className="block text-xs font-normal text-slate-600 dark:text-slate-300">{item.installments} parcelas</span>}
                     </span>
                     <span className="col-start-1 row-start-2 text-slate-600 lg:col-auto lg:row-auto dark:text-slate-300"><span className="sr-only">Data: </span>{formatDate(item.date)}</span>
@@ -138,7 +139,7 @@ export function ExpenseList({
                   <details className="mt-2 text-right text-xs">
                     <summary className="inline-flex min-h-9 cursor-pointer items-center rounded-md px-2 font-semibold text-blue-800 hover:bg-slate-100 dark:text-blue-200 dark:hover:bg-slate-800" aria-label={`Ações para ${item.description}`}>Ações <span aria-hidden="true" className="ml-1">⌄</span></summary>
                     <div className="mt-1 flex flex-wrap justify-end gap-2">
-                      <ExpensePaymentAction expense={item} accounts={paymentAccounts} onPay={onPay} blocked={paymentBusy || paymentBlockedIds?.has(item.expenseId ?? "")} />
+                      <ExpensePaymentAction getAccessToken={getAccessToken} adjustmentVersion={adjustmentVersion} expense={item} accounts={paymentAccounts} onPay={onPay} blocked={paymentBusy || paymentBlockedIds?.has(item.expenseId ?? "")} />
                       <ExpenseReversalAction expense={item} busy={reversingId === item.expenseId} blocked={reversalBlockedIds.has(item.expenseId ?? "")} onReverse={onReverse} />
                       <button type="button" disabled={editDisabled} onClick={() => onEdit(index)} className={`${actionClass} text-blue-800 dark:text-blue-200`}>Editar</button>
                       <button type="button" disabled={editDisabled} onClick={() => onDelete(index)} className={`${actionClass} text-red-700 dark:text-red-300`}>Excluir</button>

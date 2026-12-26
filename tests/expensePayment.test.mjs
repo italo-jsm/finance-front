@@ -41,3 +41,18 @@ test('valida data real, forma e conta corrente ativa sem bloquear saldo negativo
   assert.ok(helper().validateExpensePayment(payload, [{ ...accounts[0], active: false }]));
   assert.ok(helper().validateExpensePayment(payload, [{ ...accounts[0], accountType: 'FIXED_BILL' }]));
 });
+
+test('valor do boleto é validado em centavos e enviado apenas na confirmação manual', async () => {
+  const { billCents } = helper();
+  for (const invalid of ['', '0', '-1', '1,001', '10000000000000', '1e2']) assert.equal(billCents(invalid), null);
+  assert.equal(billCents('130,67'),13067);
+  assert.equal(billCents('125.00'),12500);
+  const adjustment = { expectedAmount:127, confirmedAmount:130.67, propagateToFuture:false };
+  global.fetch = async (_,options) => {
+    assert.deepEqual(JSON.parse(options.body),{...payload,adjustment});
+    return new Response(null,{status:204});
+  };
+  await api().payExpense('a',{...payload,adjustment},'t');
+  global.fetch = async () => new Response(null,{status:409});
+  await assert.rejects(api().payExpense('a',{...payload,adjustment},'t'),/previsão/i);
+});

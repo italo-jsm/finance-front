@@ -47,11 +47,12 @@ type ScheduleProps = {
   loadError?: string;
   onRetry?: () => void;
   paymentNotice?: { text: string; error?: boolean } | null;
+  renderHistory?: (item: Item) => ReactNode;
   renderPayment?: (item: Item) => ReactNode;
 };
 
 export function DueDatesSchedule({
-  items, today, period, onPeriodChange, loading = false, loadError, onRetry, paymentNotice, renderPayment,
+  items, today, period, onPeriodChange, loading = false, loadError, onRetry, paymentNotice, renderHistory, renderPayment,
 }: ScheduleProps) {
   const [draft, setDraft] = useState(period);
   const [type, setType] = useState("all");
@@ -155,7 +156,7 @@ export function DueDatesSchedule({
                       </time>
                       <span className="flex min-w-0 items-center gap-2.5">
                         <span className="hidden size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 @min-[650px]:grid"><Icon name={item.type === "card" ? "card" : "bill"} /></span>
-                        <span className="min-w-0"><span className="block break-words text-sm font-bold">{item.name}</span><span className="block break-words text-xs text-slate-600 dark:text-slate-300">{typeLabel(item)}{item.accountName && item.accountName !== item.name ? ` · ${item.accountName}` : ""}</span></span>
+                        <span className="min-w-0"><span className="block break-words text-sm font-bold">{item.name}</span><span className="block break-words text-xs text-slate-600 dark:text-slate-300">{typeLabel(item)}{item.amountStatus === "ESTIMATED" && " · Estimado"}{item.accountName && item.accountName !== item.name ? ` · ${item.accountName}` : ""}</span></span>
                       </span>
                       <span className="col-start-2 row-start-2 @min-[650px]:col-auto @min-[650px]:row-auto"><Status item={item} today={today} /></span>
                       <span className="col-start-3 row-start-1 text-right text-sm font-bold tabular-nums @min-[650px]:col-auto @min-[650px]:row-auto">
@@ -167,6 +168,7 @@ export function DueDatesSchedule({
                       {[["Vencimento", fullDate(item.due)], ["Valor total", money(item.amount)], ["Valor pago", money(item.paid)], ["Saldo em aberto", money(outstanding(item))]].map(([label, value]) =>
                         <div key={label}><dt className="text-xs text-slate-600 dark:text-slate-300">{label}</dt><dd className="mt-1 font-semibold tabular-nums">{value}</dd></div>)}
                     </dl>
+                    {item.adjustmentType === "MANUAL" && renderHistory && <div className="px-4">{renderHistory(item)}</div>}
                     {item.paymentTarget && renderPayment && <div className="border-t border-slate-100 px-4 py-3 dark:border-slate-700 @min-[650px]:px-5">
                       {renderPayment(item)}
                     </div>}

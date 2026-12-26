@@ -42,7 +42,7 @@ export function ExpenseHistoryTable({
   error,
   hasSearched,
   onSearch,
-  onEdit, onPay, paymentAccounts, paymentBlockedIds, paymentBusy,
+  onEdit, onPay, getAccessToken, adjustmentVersion, paymentAccounts, paymentBlockedIds, paymentBusy,
   onReverse,
   reversingId,
   reversalBlockedIds,
@@ -203,7 +203,7 @@ export function ExpenseHistoryTable({
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{formatDate(expense.date)}</p>
-                    <h3 className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{expense.description}</h3>
+                    <h3 className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{expense.description}{expense.amountStatus === "ESTIMATED" && " · Estimado"}</h3>
                   </div>
                   <p className="text-sm font-bold text-slate-900 dark:text-slate-100">R$ {expense.value.toFixed(2)}</p>
                 </div>
@@ -222,7 +222,7 @@ export function ExpenseHistoryTable({
                 </dl>
 
                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-                  <ExpensePaymentAction expense={expense} accounts={paymentAccounts} onPay={onPay} blocked={paymentBusy || paymentBlockedIds?.has(expense.expenseId ?? '')} />
+                  <ExpensePaymentAction getAccessToken={getAccessToken} adjustmentVersion={adjustmentVersion} expense={expense} accounts={paymentAccounts} onPay={onPay} blocked={paymentBusy || paymentBlockedIds?.has(expense.expenseId ?? '')} />
                   <ExpenseReversalAction expense={expense} busy={reversingId === expense.expenseId} blocked={reversalBlockedIds.has(expense.expenseId ?? "")} onReverse={onReverse} />
                   {expense.expenseId ? (
                     <button
@@ -257,7 +257,7 @@ export function ExpenseHistoryTable({
                   {sortedExpenses.map((expense, index) => (
                     <tr key={expense.expenseId ?? `${expense.date}-${expense.description}-${index}`} className={expense.reversedDate ? reversedExpenseClass : "hover:bg-slate-50 dark:hover:bg-slate-900/70"}>
                       <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">{formatDate(expense.date)}</td>
-                      <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{expense.description}</td>
+                      <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{expense.description}{expense.amountStatus === "ESTIMATED" && " · Estimado"}</td>
                       <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
                         {expenseCategoryOptions.find((option) => option.value === expense.category)?.label ?? "Outros"}
                       </td>
@@ -267,7 +267,7 @@ export function ExpenseHistoryTable({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex flex-wrap items-center justify-end gap-2">
-                          <ExpensePaymentAction expense={expense} accounts={paymentAccounts} onPay={onPay} blocked={paymentBusy || paymentBlockedIds?.has(expense.expenseId ?? '')} />
+                          <ExpensePaymentAction getAccessToken={getAccessToken} adjustmentVersion={adjustmentVersion} expense={expense} accounts={paymentAccounts} onPay={onPay} blocked={paymentBusy || paymentBlockedIds?.has(expense.expenseId ?? '')} />
                   <ExpenseReversalAction expense={expense} busy={reversingId === expense.expenseId} blocked={reversalBlockedIds.has(expense.expenseId ?? "")} onReverse={onReverse} />
                           {expense.expenseId ? (
                             <button
