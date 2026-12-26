@@ -23,6 +23,7 @@ import { ExpenseModal } from "@/components/ExpenseModal";
 import { ExpenseHistoryTable, type ExpenseHistoryFilters } from "@/components/ExpenseHistoryTable";
 import { buildAccountPayload } from "@/lib/accountForm";
 import { accountsApiUrl, expensesApiUrl } from "@/lib/config";
+import { fixedBillTotal } from "@/lib/installments";
 import { getCurrentDuePeriod, type DuePeriod } from "@/lib/dueDatesApi";
 
 import { expensePaymentFields } from '@/lib/expensePayment';
@@ -739,11 +740,11 @@ export default function Home() {
     if (!item.date) errors.date = "Escolha a data da despesa.";
 
     const selectedAccount = accounts.find((account) => account.accountId === item.accountId);
-    if (selectedAccount?.accountType === "CREDIT_CARD" && (!Number.isInteger(item.installments) || item.installments < 1)) {
+    if (!Number.isInteger(item.installments) || item.installments < 1) {
       errors.installments = "Informe um número inteiro de parcelas, a partir de 1.";
     }
-    if (selectedAccount?.accountType !== "CREDIT_CARD" && item.installments > 1) {
-      errors.accountId = "Escolha um cartão de crédito para manter o parcelamento.";
+    if (selectedAccount?.accountType === "CHECKING_ACCOUNT" && item.installments > 1) {
+      errors.accountId = "Escolha um cartão de crédito ou uma conta fixa para parcelar.";
     }
     if (item.isPaid && !item.paidFromAccountId) errors.paidFromAccountId = "Escolha a conta de pagamento.";
     return errors;
@@ -780,6 +781,10 @@ export default function Home() {
       const accessToken = await getAccessToken();
       if (!isCurrent()) return;
       const { expenseId } = expense;
+      const isFixed = accounts.some(account => account.accountId === expense.accountId && account.accountType === "FIXED_BILL");
+      const submitted = isFixed && !expenseId && expense.installments > 1
+        ? { ...expense, value: fixedBillTotal(expense.value, expense.installments) }
+        : expense;
       requestTimer = window.setTimeout(() => controller.abort(), 20000);
       requestStarted = true;
       const response = await fetch(expenseId ? `${expensesApiUrl}/${expenseId}` : expensesApiUrl, {
@@ -788,7 +793,7 @@ export default function Home() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify(buildExpensePayload(expense)),
+        body: JSON.stringify(buildExpensePayload(submitted)),
         signal: controller.signal,
       });
 
@@ -806,8 +811,8 @@ export default function Home() {
       }
 
       closeExpenseForm();
-      setSavedExpense(expense);
-      if (accounts.some(account => account.accountId === expense.accountId && account.accountType === "FIXED_BILL")) {
+      setSavedExpense(submitted);
+      if (isFixed) {
         setSavedFixedExpensePeriod(getCurrentDuePeriod(expense.dueDate ?? expense.date));
         const defaults = defaultRecentPeriod();
         const filters = recentQuery.current.filters;

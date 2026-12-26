@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Expense, expenseCategoryOptions } from "../types/expense";
 import { AccountSummary } from "../types/account";
+import { fixedBillTotal } from "../lib/installments";
 import { getSuggestedFixedDueDate } from "../lib/dueDatesApi";
 
 export type ExpenseField = "value" | "description" | "accountId" | "date" | "installments" | "paidFromAccountId";
@@ -54,6 +55,7 @@ export function ExpenseForm({
   const [detailsOpen, setDetailsOpen] = useState(expense.isPaid || expense.installments > 1);
   const selectedAccount = accounts.find((account) => account.accountId === expense.accountId);
   const isFixed = selectedAccount?.accountType === "FIXED_BILL";
+  const fixedPlan = isFixed && !isEditing && expense.installments > 1;
   const suggestedDueDate = isFixed ? getSuggestedFixedDueDate(expense.date, selectedAccount.dueDay) : "";
   const isCreditCard = selectedAccount?.accountType === "CREDIT_CARD";
   const paymentAccounts = accounts.filter((account) => account.accountType === "CHECKING_ACCOUNT" && (account.active !== false || account.accountId === expense.paidFromAccountId));
@@ -79,7 +81,7 @@ export function ExpenseForm({
         </div>
       )}
       <fieldset disabled={lockFields} className="min-w-0 space-y-4 px-5 sm:px-7">
-        <Field id="expense-value" label="Valor" error={fieldErrors.value}>
+        <Field id="expense-value" label={fixedPlan ? "Valor de cada parcela" : "Valor"} error={fieldErrors.value}>
           <div className="relative">
             <span aria-hidden="true" className="pointer-events-none absolute top-2.5 left-3 text-slate-600 dark:text-slate-300">R$</span>
             <input {...fieldProps("value")} className={`${inputClass} pl-10`} required type="text" inputMode="decimal" placeholder="0,00" value={amount}
@@ -106,7 +108,9 @@ export function ExpenseForm({
                 accountId: event.target.value,
                 accountName: account?.name ?? "",
                 dueDate: null,
-                installments: account?.accountType === "CREDIT_CARD" ? expense.installments : 1,
+                installments: 1,
+                isPaid: false,
+                paidFromAccountId: "",
               });
             }}>
             <option value="">{isLoadingAccounts ? "Carregando contas…" : accounts.length ? "Selecione uma conta" : "Nenhuma conta disponível"}</option>
@@ -132,7 +136,7 @@ export function ExpenseForm({
         </div>
 
         {isFixed && (
-          <Field id="expense-dueDate" label="Vencimento">
+          <Field id="expense-dueDate" label={fixedPlan ? "Primeiro vencimento" : "Vencimento"}>
             <input id="expense-dueDate" type="date" className={inputClass}
               value={expense.dueDate ?? (isEditing ? expense.effectiveDueDate : null) ?? suggestedDueDate} disabled={isEditing}
               onChange={(event) => setExpense({ ...expense, dueDate: event.target.value || null })} />
@@ -147,7 +151,21 @@ export function ExpenseForm({
           </Field>
         )}
 
-        <div className="rounded-lg bg-blue-50 dark:bg-slate-800">
+        {isFixed && !isEditing && (
+          <Field id="expense-installments" label="Parcelas mensais" error={fieldErrors.installments}>
+            <input {...fieldProps("installments")} type="number" min="1" step="1" value={expense.installments || ""}
+              onChange={(event) => setExpense({ ...expense, installments: event.target.valueAsNumber })} />
+            <p aria-live="polite" className="mt-2 text-sm text-slate-700 dark:text-slate-200">
+              {fixedPlan && expense.value > 0 && Number.isInteger(expense.installments)
+                ? <strong>{expense.installments} × R$ {amountFormat.format(expense.value)} · Total de {fixedBillTotal(expense.value, expense.installments).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}. </strong>
+                : "Use 1 para uma cobrança única. "}
+              {fixedPlan && "Informe o valor de cada parcela. "}
+              Registre cada pagamento em Vencimentos.
+            </p>
+          </Field>
+        )}
+
+        {!isFixed && <div className="rounded-lg bg-blue-50 dark:bg-slate-800">
           <button type="button" aria-expanded={detailsOpen || Boolean(fieldErrors.installments || fieldErrors.paidFromAccountId)} aria-controls="expense-payment-details"
             className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-blue-800 dark:text-blue-200"
             onClick={() => setDetailsOpen((open) => !open)}>
@@ -179,7 +197,7 @@ export function ExpenseForm({
               </Field>
             )}
           </div>
-        </div>
+        </div>}
       </fieldset>
 
       <footer className="sticky bottom-0 z-10 mt-auto shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 py-4 sm:px-7 dark:border-slate-700 dark:bg-slate-900">

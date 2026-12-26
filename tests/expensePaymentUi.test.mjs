@@ -99,3 +99,18 @@ test('sucesso atualiza uma vez e sessão encerrada ignora POST tardio', async ()
   const old = runtime(async () => { refreshed++; }); old.mount(); await flush(); old.render().open(expense); const pending = old.render().submit(payload); await flush(); old.unmount(); finish(new Response(null, { status: 204 })); await pending;
   assert.equal(refreshed, 1); assert.equal(old.render().blockedIds.size, 0);
 });
+
+test('conta fixa parcelada mostra valor mensal, total e primeiro vencimento sem baixa antecipada', () => {
+  const { ExpenseForm } = require('../components/ExpenseForm.tsx');
+  const { fixedBillTotal } = require('../lib/installments.ts');
+  assert.equal(fixedBillTotal(127.01, 12), 1524.12);
+  const html = markup(ExpenseForm, {
+    expense: { ...expense, expenseId: undefined, value: 127, installments: 12 },
+    accounts: [{ accountId: 'f', accountType: 'FIXED_BILL', dueDay: 20, name: 'Impostos' }],
+    fieldErrors: {}, isEditing: false, submission: 'idle',
+  });
+  assert.match(html, /Valor de cada parcela/);
+  assert.match(html, /Primeiro vencimento/);
+  assert.match(html, /12 × R\$ 127,00 · Total de R\$\s1\.524,00/);
+  assert.doesNotMatch(html, /Despesa paga/);
+});
