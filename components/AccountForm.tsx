@@ -2,7 +2,11 @@
 
 import { accountTypeOptions, AccountFormValues } from "@/types/account";
 
+import { RecurrenceFields, useRecurrencePreview } from "./RecurrenceFields";
+
 type AccountFormProps = {
+  editingId: string | null;
+  getAccessToken: () => Promise<string>;
   account: AccountFormValues;
   setAccount: (value: AccountFormValues) => void;
   isEditing: boolean;
@@ -13,7 +17,7 @@ type AccountFormProps = {
 };
 
 export function AccountForm({
-  account,
+  account, editingId, getAccessToken,
   setAccount,
   isEditing,
   isSubmitting,
@@ -21,12 +25,21 @@ export function AccountForm({
   onSubmit,
   onCancelEdit,
 }: AccountFormProps) {
+  const state = useRecurrencePreview(account, editingId, getAccessToken, submitError);
   const selectedType = accountTypeOptions.find((option) => option.value === account.accountType);
   const showClosingDay = account.accountType === "CREDIT_CARD";
   const showDueDay = account.accountType === "CREDIT_CARD" || account.accountType === "FIXED_BILL";
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={event => {
+      const count = state.preview?.cancelCount ?? 0;
+      if (state.blocked || ((count || (state.preview && !account.recurrence?.enabled)) &&
+        !window.confirm(`Última competência: ${account.recurrence?.endMonth || "mês atual"}. Retirar ${count} cobrança(s) da agenda? Pagas e confirmadas serão preservadas.`))) {
+        event.preventDefault();
+        return;
+      }
+      onSubmit(event);
+    }} className="space-y-4">
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-4 disabled:opacity-70">
         <div>
           <label htmlFor="account-name" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -47,11 +60,11 @@ export function AccountForm({
             Tipo de conta
           </label>
           <select
-            id="account-type"
+            id="account-type" disabled={account.recurrence?.revision !== undefined}
             value={account.accountType}
             onChange={(event) =>
               setAccount({
-                ...account,
+                ...account, recurrence: undefined,
                 accountType: event.target.value as AccountFormValues["accountType"],
                 closingDay: event.target.value === "CREDIT_CARD" ? account.closingDay : "",
                 dueDay:
@@ -117,6 +130,8 @@ export function AccountForm({
             />
           </div>
         ) : null}
+        {account.accountType === "FIXED_BILL" && <RecurrenceFields rule={account.recurrence}
+          change={recurrence => setAccount({ ...account, recurrence })} state={state} />}
       </fieldset>
 
       {submitError ? (
@@ -129,7 +144,7 @@ export function AccountForm({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || state.blocked}
             className="min-h-11 rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
           >
             {isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Salvar conta"}

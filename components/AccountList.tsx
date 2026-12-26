@@ -18,6 +18,7 @@ type AccountListProps = {
   onCreate?: () => void;
   onTransferred?: (token: string) => void;
   onRetry?: () => void;
+  onViewDue?: (date: string) => void;
   onEdit: (accountId: string) => void;
   onToggleStatus: (accountId: string) => void;
   loadAccounts?: (token: string, signal?: AbortSignal) => Promise<AccountSummary[]>;
@@ -63,7 +64,7 @@ export function AccountList({
   onCreate,
   onTransferred,
   onRetry,
-  onEdit,
+  onEdit, onViewDue,
   onToggleStatus,
   loadAccounts,
 }: AccountListProps) {
@@ -137,6 +138,7 @@ export function AccountList({
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
                           <p className="break-words font-semibold text-slate-900 dark:text-slate-100">{account.name}</p>
+                          <RecurrenceInfo account={account} onViewDue={onViewDue} />
                           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{buildDetails(account)}</p>
                         </div>
 
@@ -185,6 +187,7 @@ export function AccountList({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="break-words font-semibold text-slate-900 dark:text-slate-100">{account.name}</p>
+                          <RecurrenceInfo account={account} onViewDue={onViewDue} />
                             <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-700 dark:bg-slate-700 dark:text-slate-200">
                               Inativa
                             </span>
@@ -228,4 +231,17 @@ export function AccountList({
       )}
     </section>
   );
+}
+
+function RecurrenceInfo({ account, onViewDue }: Pick<AccountListProps, "onViewDue"> & { account: AccountSummary }) {
+  const rule = account.recurrence;
+  if (!rule) return null;
+  if (!rule.enabled || account.active === false) return <p className="text-sm">Geração automática {rule.enabled ? "suspensa" : "encerrada"}</p>;
+  const date = rule.nextDueDate;
+  return <div className="text-sm">
+    Geração automática · {rule.forecastType === "FIXED" ? "Valor fixo" : "Média móvel"}
+    {date ? <button type="button" className="block min-h-11 text-left font-medium underline" onClick={() => onViewDue?.(date)}>
+      Próxima cobrança em {date.split("-").reverse().join("/")} · Ver em Vencimentos
+    </button> : <p>Início em {rule.startMonth}</p>}
+  </div>;
 }

@@ -23,3 +23,4 @@ test('edição e outros tipos omitem campos de saldo', () => {
     assert.equal(payload.dueDay, 15);
   }
 });
+test('conta fixa antiga preserva configuração por omissão', () => assert.equal('recurrence' in build({...values,accountType:'FIXED_BILL'}),false));

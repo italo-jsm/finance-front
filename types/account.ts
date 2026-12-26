@@ -1,6 +1,7 @@
 export type AccountType = "CREDIT_CARD" | "CHECKING_ACCOUNT" | "FIXED_BILL";
 
 export type AccountSummary = {
+  recurrence?: Recurrence | null;
   accountId: string;
   name: string;
   accountType: AccountType;
@@ -17,6 +18,7 @@ export type AccountTypeOption = {
 };
 
 export type AccountFormValues = {
+  recurrence?: RecurrenceDraft;
   name: string;
   accountType: AccountType;
   closingDay: string;
@@ -48,4 +50,26 @@ export const emptyAccountForm: AccountFormValues = {
   closingDay: "",
   dueDay: "",
   initialBalance: "",
+};
+
+export type Recurrence = {
+  enabled: boolean;
+  category: string;
+  startMonth: string;
+  endMonth: string | null;
+  forecastType: "FIXED" | "MOVING_AVERAGE";
+  initialAmount: number;
+  averageWindow?: number | null;
+  revision: number;
+  nextDueDate?: string | null;
+  forecastAmount?: number;
+};
+
+export type RecurrenceDraft = Pick<Recurrence, "enabled" | "category" | "startMonth" | "forecastType"> & {
+  revision?: number;
+  endMonth: string;
+  averageWindow: string;
+  initialAmount: string;
+  selectedExpenseIds: string[];
+  acknowledgedExpenseIds: string[];
 };

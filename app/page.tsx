@@ -21,7 +21,7 @@ import { ExpenseForm, type ExpenseFieldErrors } from "@/components/ExpenseForm";
 import { ExpenseList } from "@/components/ExpenseList";
 import { ExpenseModal } from "@/components/ExpenseModal";
 import { ExpenseHistoryTable, type ExpenseHistoryFilters } from "@/components/ExpenseHistoryTable";
-import { buildAccountPayload } from "@/lib/accountForm";
+import { buildAccountPayload, recurrenceDraft } from "@/lib/accountForm";
 import { accountsApiUrl, expensesApiUrl } from "@/lib/config";
 import { adjustmentFields, fixedBillTotal } from "@/lib/installments";
 import { getCurrentDuePeriod, type DuePeriod } from "@/lib/dueDatesApi";
@@ -103,6 +103,7 @@ type ExpenseApiItem = import("../types/expense").AdjustmentFields & Partial<{
 }>;
 
 type AccountApiItem = Partial<{
+  recurrence: AccountSummary["recurrence"];
   accountId: string;
   id: string;
   name: string;
@@ -248,6 +249,7 @@ function normalizeAccount(apiAccount: AccountApiItem): AccountSummary | null {
     dueDay: toOptionalDay(apiAccount.dueDay),
     active: apiAccount.active ?? true,
     balance: apiAccount.balance,
+    recurrence: apiAccount.recurrence,
   };
 }
 
@@ -962,6 +964,7 @@ export default function Home() {
 
     setAccount({
       name: selectedAccount.name,
+      recurrence: selectedAccount.recurrence ? recurrenceDraft(selectedAccount.recurrence) : undefined,
       accountType: selectedAccount.accountType,
       closingDay: selectedAccount.closingDay ? String(selectedAccount.closingDay) : "",
       dueDay: selectedAccount.dueDay ? String(selectedAccount.dueDay) : "",
@@ -1070,13 +1073,18 @@ export default function Home() {
       });
 
       if (!response.ok) {
+        if (response.status === 409 && account.recurrence) {
+          void fetchAccounts(accessToken).catch(() => undefined);
+          throw new Error("Os dados mudaram. Confira a prévia e reabra a conta se necessário.");
+        }
         throw new Error(await getApiErrorMessage(response, "Nao foi possivel salvar a conta."));
       }
 
       if (session !== sessionVersion.current) return;
       resetAccountForm();
       setAccountListFeedbackSuccess(isEditingAccount ? "Conta atualizada com sucesso." : "Conta salva com sucesso.");
-      void fetchAccounts(accessToken).catch(() => {
+      if (account.recurrence) void refreshAfterReversal().catch(() => undefined);
+      else void fetchAccounts(accessToken).catch(() => {
         // fetchAccounts publishes loading errors for the current request.
       });
     } catch (submitError) {
@@ -1244,7 +1252,7 @@ export default function Home() {
       return (
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-900">
           {accountFormOpen && <RecordFormModal title={isEditingAccount ? "Editar conta" : "Nova conta"} dirty={accountDraftDirty} saving={isSubmittingAccount} onDismiss={resetAccountForm}>
-            {(cancel) => <AccountForm
+            {(cancel) => <AccountForm editingId={editingAccountId} getAccessToken={getAccessToken}
               account={account}
               setAccount={(values) => { setAccount(values); setAccountDraftDirty(true); }}
               isEditing={isEditingAccount}
@@ -1277,6 +1285,10 @@ export default function Home() {
             onRetry={() => {
               setAccountListFeedbackError("");
               void retryDashboardAccounts();
+            }}
+            onViewDue={date => {
+              setSavedFixedExpensePeriod(getCurrentDuePeriod(date));
+              setActiveMenu("dueDates");
             }}
             onEdit={handleEditAccount}
             onToggleStatus={handleToggleAccountStatus}
