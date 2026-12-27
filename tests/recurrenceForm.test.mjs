@@ -21,3 +21,10 @@ test('envia seleção, revisão e janela só na média', () => {
   recurrence.enabled=false;
   assert.deepEqual(build(),{enabled:false,revision:0,endMonth:null});
 });
+test('cada cobrança em conflito precisa de uma decisão explícita',()=>{
+  const { unresolvedMonths } = require('../lib/accountForm.ts');
+  const preview={conflicts:['2027-01'],candidates:['a','b'].map(id=>({id,competence:'2027-01'}))};
+  const rule={...recurrenceDraft(),selectedExpenseIds:['a']};
+  assert.deepEqual(unresolvedMonths(preview,rule),['2027-01']);
+  assert.deepEqual(unresolvedMonths(preview,{...rule,acknowledgedExpenseIds:['b']}),[]);
+});

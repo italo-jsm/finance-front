@@ -43,3 +43,9 @@ function recurrencePayload(rule?: RecurrenceDraft) {
     selectedExpenseIds, acknowledgedExpenseIds,
   } };
 }
+
+export function unresolvedMonths(preview: import('./recurrenceApi').RecurrencePreview, rule: RecurrenceDraft) {
+  const decisions = new Set([...rule.selectedExpenseIds, ...rule.acknowledgedExpenseIds]);
+  return preview.conflicts.filter(month =>
+    preview.candidates.some(c => c.competence === month && !decisions.has(c.id)));
+}
