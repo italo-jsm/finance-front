@@ -81,3 +81,22 @@ test('exclusão autenticada de recebimento aceita resposta 204 sem corpo', async
   };
   await api().deleteIncome('income-id', 'token');
 });
+test('recorrência mensal valida a duração e não se repete ao editar', () => {
+  const payload = form().buildIncomePayload({ ...values, recurrenceMonths: '12' });
+  assert.equal(payload.recurrenceMonths, 12);
+  for (const recurrenceMonths of ['', '1', '2.5', '121']) {
+    assert.throws(() => form().buildIncomePayload({ ...values, recurrenceMonths }));
+  }
+  const edited = form().incomeToForm({ ...payload, recurrenceId: 'serie' });
+  assert.deepEqual(form().buildIncomePayload(edited), form().buildIncomePayload(values));
+});
+test('interrompe a série com POST autenticado sem corpo', async () => {
+  global.fetch = async (url, options) => {
+    assert.ok(url.endsWith('/incomes/recurrences/a%2Fb/cancel'));
+    assert.equal(options.headers.Authorization, 'Bearer token');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.body, undefined);
+    return new Response(null, { status: 204 });
+  };
+  await api().cancelIncomeRecurrence('a/b', 'token');
+});

@@ -49,3 +49,18 @@ test('recebimentos mantêm a lista durante uma atualização e oferecem nova ten
   assert.match(failed, /Salário/);
   assert.match(list({ incomes: [], filtered: true }), /esses filtros/);
 });
+test('interrupção disponível inclusive após recebimento e oculta após cancelamento', () => {
+  const item = { ...pending, recurrenceId: 'serie' };
+  assert.match(list({ incomes: [item] }), /Excluir este/);
+  assert.match(list({ incomes: [{ ...item, status: 'RECEIVED' }] }), /Interromper recorrência/);
+  const cancelled = list({ incomes: [{ ...item, recurrenceCancelledOn: '2026-10-08' }] });
+  assert.match(cancelled, /interrompida em 08\/10\/2026/);
+  assert.doesNotMatch(cancelled, /Interromper recorrência/);
+  assert.doesNotMatch(list({}), /Interromper recorrência/);
+});
+test('duração mensal aparece apenas no cadastro recorrente', () => {
+  const render = editing => renderToStaticMarkup(createElement(require('../components/IncomeForm.tsx').IncomeForm,
+    { accounts, sources, editing, values: { ...pending, recurrenceMonths: '12' } }));
+  assert.match(render(false), /Total de meses/);
+  assert.doesNotMatch(render(true), /Repetir mensalmente|Total de meses/);
+});

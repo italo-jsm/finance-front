@@ -54,6 +54,23 @@ export function IncomeForm({ values, accounts, sources, editing, disabled, submi
             </select>
           </div>
         </div>
+        {!editing && (
+          <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" className="h-4 w-4" checked={values.recurrenceMonths !== undefined}
+                onChange={event => onChange({ ...values, recurrenceMonths: event.target.checked ? '12' : undefined })} />
+              Repetir mensalmente
+            </label>
+            {values.recurrenceMonths !== undefined && (
+              <div>
+                <label htmlFor="income-months" className="block text-sm font-medium">Total de meses, incluindo o primeiro *</label>
+                <input required id="income-months" type="number" min="2" max="120" step="1" value={values.recurrenceMonths}
+                  onChange={event => onChange({ ...values, recurrenceMonths: event.target.value })} className={fieldClass} />
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">De 2 a 120 meses. Todos começam com o mesmo valor. Você pode editar ou excluir cada pendência separadamente.</p>
+              </div>
+            )}
+          </div>
+        )}
       </fieldset>
       {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
       <div className="flex flex-wrap gap-2">

@@ -22,6 +22,7 @@ async function request(path: string, token: string, options: RequestInit = {}) {
       403: 'Você não tem permissão para esta operação.', 404: 'O recebimento, a fonte ou a conta não está mais disponível.',
     };
     const codes: Record<string, string> = {
+      INCOME_RECURRENCE_INVALID: 'Escolha de 2 a 120 meses, com término até dezembro de 9999.',
       INCOME_ALREADY_RECEIVED: 'Este recebimento já foi confirmado. Atualize a lista.',
       INCOME_RECEIVED_DATE_REQUIRED: 'Informe a data do recebimento.',
       INCOME_RECEIVED_DATE_INVALID: 'A data do recebimento não pode estar no futuro. Confira a data do seu dispositivo.',
@@ -47,4 +48,7 @@ export async function receiveIncome(id: string, receivedDate: string, token: str
 }
 export async function deleteIncome(id: string, token: string): Promise<void> {
   await request(`/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
+}
+export async function cancelIncomeRecurrence(id: string, token: string): Promise<void> {
+  await request(`/recurrences/${encodeURIComponent(id)}/cancel`, token, { method: 'POST' });
 }

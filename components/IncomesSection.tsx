@@ -8,7 +8,7 @@ import { IncomeList } from '@/components/IncomeList';
 import { ListToolbar } from './ListToolbar';
 import { RecordFormModal } from './FormModal';
 import { buildIncomePayload, getLocalDate, incomeToForm, isValidMonth } from '@/lib/incomeForm';
-import { createIncome, deleteIncome, IncomeApiError, listIncomes, receiveIncome, updateIncome } from '@/lib/incomesApi';
+import { cancelIncomeRecurrence, createIncome, deleteIncome, IncomeApiError, listIncomes, receiveIncome, updateIncome } from '@/lib/incomesApi';
 import { emptyIncomeForm, type Income } from '@/types/income';
 import type { AccountSummary } from '@/types/account';
 
@@ -44,7 +44,8 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
   const mounted = useRef(false);
   const busy = useRef(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const mutationInProgress = deletingId !== null || submitting || receivingId !== null;
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const mutationInProgress = cancellingId !== null || deletingId !== null || submitting || receivingId !== null;
   const checkingAccounts = accounts.filter(account => account.accountType === 'CHECKING_ACCOUNT');
   const prerequisitesMissing = sourcesLoading || accountsLoading || Boolean(sourcesError || accountsError) || !sources.length || !checkingAccounts.length;
 
@@ -96,7 +97,8 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
       // A successful write stays successful even if the following query fails.
       resetForm();
       const savedMonth = payload.expectedDate.slice(0, 7);
-      const confirmation = editingId ? 'Recebimento atualizado com sucesso.' : 'Recebimento cadastrado como pendente.';
+      const confirmation = editingId ? 'Recebimento atualizado com sucesso.' : payload.recurrenceMonths
+        ? `${payload.recurrenceMonths} recebimentos mensais cadastrados.` : 'Recebimento cadastrado como pendente.';
       setSuccess(savedMonth === month ? confirmation : `${confirmation} Veja o mês ${savedMonth.split('-').reverse().join('/')} nos filtros.`);
       void reload(month);
     } catch (error) {
@@ -155,6 +157,28 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
     }
   }
 
+  async function cancelSeries(id: string) {
+    if (busy.current || loading || loadedMonth !== month) return;
+    busy.current = true;
+    setCancellingId(id); setError(''); setSuccess('');
+    try {
+      const token = await tokenGetter.current();
+      if (!mounted.current) return;
+      await cancelIncomeRecurrence(id, token);
+      if (!mounted.current) return;
+      setSuccess('Recorrência interrompida. As pendências futuras foram removidas.');
+      setLoadedMonth(''); setIncomes([]);
+      await reload(month);
+    } catch (error) {
+      if (!mounted.current) return;
+      setError(errorMessage(error));
+      if (error instanceof IncomeApiError && error.status === 404) await reload(month);
+    } finally {
+      busy.current = false;
+      if (mounted.current) setCancellingId(null);
+    }
+  }
+
   function edit(income: Income) {
     if (busy.current || loadedMonth !== month || income.receivedDate !== null || income.status === 'RECEIVED') return;
     setValues(incomeToForm(income)); setEditingId(income.id); setError(''); setSuccess('');
@@ -192,6 +216,7 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
       )}
       <IncomeList incomes={visibleIncomes} accounts={accounts} sources={sources} loading={loading} error={listError} receivingId={receivingId}
         disabled={mutationInProgress || loading || loadedMonth !== month} deletingId={deletingId} onDelete={remove} onReceive={receive} onEdit={edit}
+        cancellingId={cancellingId} onCancelRecurrence={cancelSeries}
         filtered={Boolean(filters.account || filters.source || filters.status)} onRetry={() => void reload(month)} />
       {formOpen && <RecordFormModal title={editingId ? 'Editar recebimento' : 'Novo recebimento'} dirty={dirty} saving={submitting} onDismiss={resetForm}>
         {(cancel) => <>

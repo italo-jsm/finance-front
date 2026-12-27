@@ -15,7 +15,12 @@ export function buildIncomePayload(values: IncomeFormValues): SaveIncomePayload 
   if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(values.expectedDate) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== values.expectedDate) {
     throw new Error('Informe uma data prevista válida.');
   }
+  const months = values.recurrenceMonths === undefined ? undefined : Number(values.recurrenceMonths);
+  if (months !== undefined && (!Number.isInteger(months) || months < 2 || months > 120)) {
+    throw new Error('Informe um número inteiro de 2 a 120 meses.');
+  }
   return {
+    ...(months !== undefined ? { recurrenceMonths: months } : {}),
     incomeSourceId: values.incomeSourceId, accountId: values.accountId,
     competence: values.competence, amount: parseMoney(values.amount, false), expectedDate: values.expectedDate,
   };
