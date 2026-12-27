@@ -54,13 +54,12 @@ type ScheduleProps = {
 export function DueDatesSchedule({
   items, today, period, onPeriodChange, loading = false, loadError, onRetry, paymentNotice, renderHistory, renderPayment,
 }: ScheduleProps) {
-  const [draft, setDraft] = useState(period);
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
   const [year, setYear] = useState(Number(period.start.slice(0, 4)));
   const [anchor, setAnchor] = useState<string | null>(null);
-  const first = draft.start.slice(0, 7);
-  const last = draft.end.slice(0, 7);
+  const first = period.start.slice(0, 7);
+  const last = period.end.slice(0, 7);
   const monthLabel = (date: string) => dateLabel(date, { month: "long", year: "numeric" });
   const inPeriod = items.filter(item => item.due >= period.start && item.due <= period.end);
   const pending = inPeriod.filter(item => outstanding(item) > 0);
@@ -76,11 +75,7 @@ export function DueDatesSchedule({
       <h2 className="text-3xl font-bold tracking-tight @min-[650px]:text-4xl">Vencimentos</h2>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 @min-[650px]:text-base">Acompanhe faturas de cartão e contas fixas por data de vencimento.</p>
 
-      <form className={`mt-6 flex flex-wrap items-end gap-3 p-4 ${panel}`} onSubmit={event => {
-        event.preventDefault();
-        setAnchor(null);
-        onPeriodChange(draft);
-      }}>
+      <div className={`mt-6 space-y-3 p-4 ${panel}`}>
         <fieldset className="w-full min-w-0">
           <legend className="text-sm font-semibold">Período</legend>
           <div className="flex flex-wrap items-center justify-between gap-x-4">
@@ -108,7 +103,7 @@ export function DueDatesSchedule({
                 aria-label={monthLabel(month + "-01")}
                 className={`min-h-11 rounded-lg text-sm font-semibold capitalize hover:ring-2 hover:ring-blue-400 ${color}`}
                 onClick={() => {
-                  setDraft(getDueMonthRange(anchor ?? month, month));
+                  onPeriodChange(getDueMonthRange(anchor ?? month, month));
                   setAnchor(anchor ? null : month);
                 }}>
                 {dateLabel(month + "-01", { month: "short" }).replace(".", "")}
@@ -116,11 +111,10 @@ export function DueDatesSchedule({
             })}
           </div>
         </fieldset>
-        <p aria-live="polite" className="my-auto flex-1 text-sm font-medium">
-          {monthLabel(draft.start)}{first !== last && ` até ${monthLabel(draft.end)}`}
+        <p aria-live="polite" className="text-sm font-medium">
+          {monthLabel(period.start)}{first !== last && ` até ${monthLabel(period.end)}`}
         </p>
-        <button type="submit" className="min-h-11 w-full rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 @min-[650px]:w-auto">Aplicar período</button>
-      </form>
+      </div>
 
       {paymentNotice && <p role={paymentNotice.error ? "alert" : "status"}
         className={`mt-4 text-sm font-semibold ${paymentNotice.error ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"}`}>
