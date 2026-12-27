@@ -2,7 +2,8 @@ import type { Expense } from '../types/expense';
 import type { AccountSummary } from '../types/account';
 
 export type ExpensePaymentPayload = { paidFromAccountId: string; paymentDate: string; paymentMethod: string;
-  adjustment?: { expectedAmount: number; confirmedAmount: number; propagateToFuture: boolean; estimateRevision?: number };
+  confirmOnly?: boolean;
+  adjustment?: { expectedAmount: number; confirmedAmount: number; propagateToFuture?: boolean; estimateRevision?: number };
 };
 export const paymentMethods: Record<string, string> = { PIX: 'PIX', DEBIT: 'Débito', CASH: 'Dinheiro', TRANSFER: 'Transferência' };
 export function localToday() {
@@ -39,4 +40,8 @@ export function billCents(input: string): number | null {
   if (!match) return null;
   const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
   return cents > 0 ? cents : null;
+}
+
+export function recurringAdjustment(expense: Pick<Expense, 'value' | 'estimateRevision'>, cents: number) {
+  return { expectedAmount: expense.value, confirmedAmount: cents / 100, estimateRevision: expense.estimateRevision };
 }

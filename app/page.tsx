@@ -262,6 +262,8 @@ function normalizeExpense(apiExpense: ExpenseApiItem, accounts: AccountSummary[]
     expenseId: apiExpense.expenseId ?? apiExpense.id,
     date: apiExpense.expenseDate ?? apiExpense.eventDate ?? apiExpense.date ?? "",
     dueDate: apiExpense.dueDate,
+    recurringExpenseId: apiExpense.recurringExpenseId,
+    forecastType: apiExpense.forecastType,
     adjustmentType: apiExpense.adjustmentType,
     estimateRevision: apiExpense.estimateRevision,
     adjustmentIndex: apiExpense.adjustmentIndex,
@@ -1327,7 +1329,7 @@ export default function Home() {
               <p>{payment.message}</p>
               <button type="button" disabled={payment.busy} onClick={() => { void payment.reload(); }} className="mt-2 rounded-md border px-3 py-2 disabled:opacity-60">Atualizar dados</button>
             </div>}
-            {payment.selected && <ExpensePaymentForm key={payment.selected.expenseId} expense={payment.selected} accounts={accounts} busy={payment.busy} error={payment.message} onSubmit={payload => { void payment.submit(payload); }} onCancel={payment.cancel} />}
+            {payment.selected && <ExpensePaymentForm key={payment.selected.expenseId} expense={payment.selected} confirmOnly={payment.confirmOnly} getAccessToken={getAccessToken} accounts={accounts} busy={payment.busy} error={payment.message} onSubmit={payload => { void payment.submit(payload); }} onCancel={payment.cancel} />}
             {renderContent()}</main>
         </div>
       </div>

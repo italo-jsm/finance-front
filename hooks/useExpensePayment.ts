@@ -9,6 +9,7 @@ export function useExpensePayment(getAccessToken: () => Promise<string>, refresh
   const selectedRef = useRef<Expense | null>(null);
   const confirmed = useRef(new Set<string>());
   const uncertain = useRef(new Set<string>());
+  const [confirmOnly, setConfirmOnly] = useState(false);
   const [selected, setSelected] = useState<Expense | null>(null);
   const [busy, setBusy] = useState(false);
   const [blockedIds, setBlockedIds] = useState(new Set<string>());
@@ -23,8 +24,9 @@ export function useExpensePayment(getAccessToken: () => Promise<string>, refresh
     return () => { generation.current = current + 1; };
   }, [sessionKey]);
   function updateBlocked() { setBlockedIds(new Set([...confirmed.current, ...uncertain.current])); }
-  function open(expense: Expense) {
+  function open(expense: Expense, confirmation = false) {
     if (sessionKey !== 'authenticated' || lock.current || !canPayExpense(expense) || confirmed.current.has(expense.expenseId!) || uncertain.current.has(expense.expenseId!)) return;
+    setConfirmOnly(confirmation);
     selectedRef.current = expense; setSelected(expense); setMessage('');
   }
   function cancel() {
@@ -58,12 +60,18 @@ export function useExpensePayment(getAccessToken: () => Promise<string>, refresh
       sent = true;
       await payExpense(id, payload, token);
       if (current !== generation.current) return;
-      confirmed.current.add(id); updateBlocked(); selectedRef.current = null; setSelected(null);
+      const success = payload.confirmOnly ? 'Valor confirmado. Cobrança em aberto.' : 'Pagamento registrado.';
+      if (payload.confirmOnly) uncertain.current.add(id);
+      else confirmed.current.add(id);
+      updateBlocked(); selectedRef.current = null; setSelected(null);
       try {
         await refresh();
-        if (current === generation.current) setMessage('Pagamento registrado. Dados atualizados.');
+        if (current === generation.current) {
+          uncertain.current.delete(id); updateBlocked();
+          setMessage(`${success} Dados atualizados.`);
+        }
       } catch {
-        if (current === generation.current) setMessage('Pagamento registrado, mas não foi possível atualizar os dados.');
+        if (current === generation.current) setMessage(`${success} Não foi possível atualizar os dados.`);
       }
     } catch (error) {
       if (current !== generation.current) return;
@@ -84,5 +92,5 @@ export function useExpensePayment(getAccessToken: () => Promise<string>, refresh
       lock.current = false; if (current === generation.current) setBusy(false);
     }
   }
-  return { selected, busy, blockedIds, message, open, cancel, submit, reload };
+  return { confirmOnly, selected, busy, blockedIds, message, open, cancel, submit, reload };
 }

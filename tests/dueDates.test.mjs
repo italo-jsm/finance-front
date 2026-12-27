@@ -95,3 +95,11 @@ test('falha de consulta não produz totais parciais', async t => {
     { start: '2026-11-01', end: '2026-11-30' }, 'token', new AbortController().signal,
   ), /carregar a fatura/);
 });
+
+test('agenda preserva a revisão e conta a despesa recorrente uma vez',async t=>{
+  const row={id:'e',accountId:'f',recurringExpenseId:'s',forecastType:'MOVING_AVERAGE',estimateRevision:4,amountStatus:'ESTIMATED',amount:15,effectiveDueDate:'2027-01-10',canPay:true};
+  t.mock.method(globalThis,'fetch',async()=>Response.json([row,row]));
+  const items=await loadDueItems([{accountId:'f',accountType:'FIXED_BILL'}],getCurrentDuePeriod('2027-01-01'),'token',new AbortController().signal);
+  assert.equal(items.length,1);
+  for(const field of ['recurringExpenseId','forecastType','estimateRevision','amountStatus']) assert.equal(items[0][field],row[field]);
+});

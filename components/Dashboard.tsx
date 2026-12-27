@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { getCurrentDuePeriod } from "../lib/dueDatesApi";
+import { useDueItems } from "../hooks/useDueItems";
+import { useMemo, useState } from "react";
 import { useDashboardInvoices } from "@/hooks/useDashboardInvoices";
 import type { Invoice } from "@/lib/invoicesApi";
 import type { AccountSummary } from "@/types/account";
@@ -48,10 +50,10 @@ function Icon({ kind }: { kind: "account" | "card" }) {
   );
 }
 
-function MonthSelect({ month, onChange }: { month: string; onChange: (month: string) => void }) {
+function MonthSelect({ month, onChange, label = "Mês das faturas" }: { label?: string; month: string; onChange: (month: string) => void }) {
   const year = Number(month.slice(0, 4));
   return (
-    <select aria-label="Mês das faturas" value={month} onChange={event => onChange(event.target.value)}
+    <select aria-label={label} value={month} onChange={event => onChange(event.target.value)}
       className="min-h-11 w-fit max-w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-600 dark:bg-slate-800">
       {[year - 1, year, year + 1].filter(value => value >= 1 && value <= 9999).map(value => (
         <optgroup key={value} label={String(value)}>
@@ -235,6 +237,33 @@ export function Dashboard({ accounts, accountsLoading, accountsError, getAccessT
           </>
         )}
       </section>
+      <FixedBills accounts={accounts} enabled={!accountsLoading && !accountsError} getAccessToken={getAccessToken} />
     </div>
   );
+}
+
+function FixedBills({ accounts, enabled, getAccessToken }: Pick<Props, "accounts" | "getAccessToken"> & { enabled: boolean }) {
+  const [month, setMonth] = useState(currentMonth);
+  const fixed = useMemo(() => accounts.filter(a => a.accountType === "FIXED_BILL"), [accounts]);
+  const period = useMemo(() => getCurrentDuePeriod(month), [month]);
+  const { result, retry } = useDueItems(fixed, period, enabled && !!fixed.length, getAccessToken);
+  if (!fixed.length || !enabled) return null;
+  const open = result?.items.filter(item => item.amount > item.paid) ?? [];
+  const total = (estimated: boolean) => currency.format(open.reduce((sum, item) =>
+    (item.amountStatus === "ESTIMATED") === estimated ? sum + item.amount - item.paid : sum, 0) / 100);
+  return <section className={`${panel} min-w-0 space-y-3 p-4 lg:col-span-full`}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-lg font-bold">Contas fixas em aberto</h2>
+      <MonthSelect month={month} onChange={setMonth} label="Mês das contas fixas" />
+    </div>
+    {!result ? <p role="status">Carregando cobranças…</p> : result.error ?
+      <p role="alert">Não foi possível consultar as contas fixas. <button type="button" className={action} onClick={retry}>Tentar novamente</button></p> :
+      <>
+        <div className="flex flex-wrap gap-4 font-semibold"><p>Confirmado · {total(false)}</p><p>Estimado · {total(true)}</p></div>
+        {open.map(item => <div key={item.id} className="flex flex-wrap justify-between gap-2 border-t pt-2 text-sm">
+          <span className="break-words">{shortDate(item.due)} · {item.name}</span>
+          <span>{item.amountStatus === "ESTIMATED" ? "Estimado" : "Confirmado"} · {currency.format((item.amount - item.paid) / 100)}</span>
+        </div>)}
+      </>}
+  </section>;
 }

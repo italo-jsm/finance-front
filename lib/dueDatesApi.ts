@@ -77,15 +77,21 @@ export async function loadDueItems(
     });
     if (!response.ok) throw new Error("Não foi possível carregar as contas fixas.");
     const expenses: FixedExpense[] = await response.json();
+    const seen = new Set<string>();
     return expenses.flatMap(expense => {
       const account = accountsById.get(expense.accountId);
       const due = expense.effectiveDueDate;
       const amount = toCents(expense.amount);
       if (!account || !contains(due) || expense.reversedDate || expense.paymentStatus === "REVERSED" || amount <= 0) return [];
+      if (seen.has(expense.id)) return [];
+      seen.add(expense.id);
       const paid = expense.paymentStatus === "PAID" ? amount :
         Math.min(amount, Math.max(0, toCents(expense.totalPaid ?? expense.payment?.amount ?? 0)));
       return [{ id: expense.id, name: expense.description || account.name, accountName: account.name,
-        ...(expense.adjustmentType === "MANUAL" ? {
+        ...(expense.recurringExpenseId ? {
+          recurringExpenseId: expense.recurringExpenseId, forecastType: expense.forecastType,
+          estimateRevision: expense.estimateRevision, amountStatus: expense.amountStatus, originalAmount: expense.originalAmount,
+        } : expense.adjustmentType === "MANUAL" ? {
           adjustmentType: expense.adjustmentType, adjustmentIndex: expense.adjustmentIndex,
           estimateRevision: expense.estimateRevision,
           amountStatus: expense.amountStatus, originalAmount: expense.originalAmount,

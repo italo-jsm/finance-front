@@ -137,3 +137,12 @@ test('boleto manual exige valor explícito e não propaga por padrão', () => {
   assert.doesNotMatch(html,/checked=""/);
   assert.doesNotMatch(markup(ExpensePaymentForm,{...props,expense}),/Valor do boleto/);
 });
+
+test('média móvel permite informar valor sem conta, sem propagação',()=>{
+  const recurring={...expense,recurringExpenseId:'s',forecastType:'MOVING_AVERAGE',estimateRevision:1,amountStatus:'ESTIMATED'};
+  const action=markup(require('../components/ExpensePaymentAction.tsx').ExpensePaymentAction,{expense:recurring,onPay(){}});
+  for(const text of ['Estimado','Informar valor real','Registrar pagamento']) assert.ok(action.includes(text),text);
+  const html=markup(require('../components/ExpensePaymentForm.tsx').ExpensePaymentForm,{expense:recurring,accounts:[],confirmOnly:true});
+  assert.match(html,/Valor real/);
+  assert.doesNotMatch(html,/próximas parcelas|Conta corrente|Data do pagamento/);
+});

@@ -26,6 +26,7 @@ export function DueDatesSection({
   initialPeriod, accounts, accountsLoading, accountsError, getAccessToken, onRetryAccounts, onRefresh,
 }: DueDatesSectionProps) {
   const [period, setPeriod] = useState(() => initialPeriod ?? getCurrentDuePeriod());
+  const [confirmOnly, setConfirmOnly] = useState(false);
   const [selected, setSelected] = useState<DueItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
@@ -50,9 +51,10 @@ export function DueDatesSection({
       const token = await getAccessToken();
       if (target.type === "fixed") await payExpense(target.expenseId, payload, token);
       else await payInvoice(target.accountId, target.competence, payload, token);
-      setNotice({ text: "Pagamento registrado." });
+      const success = payload.confirmOnly ? "Valor confirmado. Cobrança em aberto." : "Pagamento registrado.";
+      setNotice({ text: success });
       retry();
-      await onRefresh().catch(() => setNotice({ text: "Pagamento registrado. Atualize os dados para conferir o saldo." }));
+      await onRefresh().catch(() => setNotice({ text: `${success} Atualize os dados para conferir o saldo.` }));
     } catch (error) {
       setNotice({
         text: error instanceof Error ? error.message : "Não foi possível registrar o pagamento.",
@@ -82,17 +84,26 @@ export function DueDatesSection({
       renderPayment={item => {
         if (!item.paymentTarget) return null;
         if (selected?.id === item.id) return <ExpensePaymentForm
-          expense={{ description: item.name, adjustmentType: item.adjustmentType, estimateRevision: item.estimateRevision, value: (item.amount - item.paid) / 100 }}
+          confirmOnly={confirmOnly} getAccessToken={getAccessToken}
+          expense={{ ...item, expenseId: String(item.id), description: item.name, adjustmentType: item.adjustmentType, estimateRevision: item.estimateRevision, value: (item.amount - item.paid) / 100 }}
           accounts={accounts}
           busy={busy}
           invoice={item.paymentTarget.type === "card"}
           onSubmit={payload => void submitPayment(item, payload)}
           onCancel={() => setSelected(null)}
         />;
-        return <button type="button" disabled={busy} onClick={() => { setNotice(null); setSelected(item); }}
+        function open(confirmation: boolean) {
+          setConfirmOnly(confirmation);
+          setNotice(null);
+          setSelected(item);
+        }
+        return <div className="flex flex-wrap gap-2">
+          {item.recurringExpenseId && item.forecastType === "MOVING_AVERAGE" &&
+            <button type="button" disabled={busy} onClick={() => open(true)} className="min-h-11 underline">Informar valor real</button>}
+          <button type="button" disabled={busy} onClick={() => open(false)}
           className="min-h-11 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
           Registrar pagamento
-        </button>;
+        </button></div>;
       }}
     />
   );

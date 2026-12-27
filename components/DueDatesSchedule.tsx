@@ -168,7 +168,7 @@ export function DueDatesSchedule({
                       {[["Vencimento", fullDate(item.due)], ["Valor total", money(item.amount)], ["Valor pago", money(item.paid)], ["Saldo em aberto", money(outstanding(item))]].map(([label, value]) =>
                         <div key={label}><dt className="text-xs text-slate-600 dark:text-slate-300">{label}</dt><dd className="mt-1 font-semibold tabular-nums">{value}</dd></div>)}
                     </dl>
-                    {item.adjustmentType === "MANUAL" && renderHistory && <div className="px-4">{renderHistory(item)}</div>}
+                    {(item.recurringExpenseId || item.adjustmentType === "MANUAL") && renderHistory && <div className="px-4">{renderHistory(item)}</div>}
                     {item.paymentTarget && renderPayment && <div className="border-t border-slate-100 px-4 py-3 dark:border-slate-700 @min-[650px]:px-5">
                       {renderPayment(item)}
                     </div>}

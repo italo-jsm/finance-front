@@ -394,3 +394,21 @@ test('previsão desatualizada recarrega o plano e exige nova confirmação', asy
   assert.equal(sends,1);
   r.unmount();
 });
+
+test('confirmar valor em Despesas mantém a cobrança disponível para pagamento',async()=>{
+  let confirmed=false;
+  global.fetch=async(url,options)=>{
+    if(options?.method==='POST'){assert.match(url,/confirm-amount$/);confirmed=true;return new Response(null,{status:204});}
+    return url.includes('/expenses') ? Response.json({expenses:[{...bill,recurringExpenseId:'s',forecastType:'MOVING_AVERAGE',estimateRevision:1,amountStatus:confirmed?'CONFIRMED':'ESTIMATED'}]}) : Response.json([account(1000)]);
+  };
+  const r=runtime();await r.settle();r.menu('transactions');await r.settle();
+  const item=r.props('ExpenseList').expenses[0];
+  assert.equal(item.recurringExpenseId,'s');
+  r.props('ExpenseList').onPay(item,true);r.render();
+  assert.equal(r.props('ExpensePaymentForm').confirmOnly,true);
+  r.props('ExpensePaymentForm').onSubmit({confirmOnly:true,adjustment:{expectedAmount:200,confirmedAmount:220,estimateRevision:1}});
+  await r.settle();
+  assert.equal(r.props('ExpenseList').expenses[0].amountStatus,'CONFIRMED');
+  assert.equal(r.props('ExpenseList').paymentBlockedIds.has('e'),false);
+  r.unmount();
+});

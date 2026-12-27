@@ -14,6 +14,8 @@ export type ExpenseCategory =
   | "OTHER";
 
 export type AdjustmentFields = {
+  recurringExpenseId?: string | null;
+  forecastType?: "FIXED" | "MOVING_AVERAGE" | null;
   estimateRevision?: number;
   adjustmentType?: "FIXED" | "MANUAL";
   adjustmentIndex?: "SELIC" | "TR" | "IPCA" | "OTHER" | null;
