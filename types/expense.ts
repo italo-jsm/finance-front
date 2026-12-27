@@ -11,6 +11,7 @@ export type ExpenseCategory =
   | "HEALTH"
   | "MOTORCYCLE"
   | "SUPERMARKET"
+  | "TAXES"
   | "OTHER";
 
 export type AdjustmentFields = {
@@ -58,5 +59,6 @@ export const expenseCategoryOptions: Array<{ value: ExpenseCategory; label: stri
   { value: "HEALTH", label: "Saude" },
   { value: "MOTORCYCLE", label: "Moto" },
   { value: "SUPERMARKET", label: "Supermercado" },
+  { value: "TAXES", label: "Impostos" },
   { value: "OTHER", label: "Outros" },
 ];
