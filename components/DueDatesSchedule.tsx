@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import type { DueItem as Item, DuePeriod } from "@/lib/dueDatesApi";
+import { getDueMonthRange, type DueItem as Item, type DuePeriod } from "@/lib/dueDatesApi";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const money = (cents: number) => currency.format(cents / 100);
@@ -57,7 +57,11 @@ export function DueDatesSchedule({
   const [draft, setDraft] = useState(period);
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
-  const [error, setError] = useState("");
+  const [year, setYear] = useState(Number(period.start.slice(0, 4)));
+  const [anchor, setAnchor] = useState<string | null>(null);
+  const first = draft.start.slice(0, 7);
+  const last = draft.end.slice(0, 7);
+  const monthLabel = (date: string) => dateLabel(date, { month: "long", year: "numeric" });
   const inPeriod = items.filter(item => item.due >= period.start && item.due <= period.end);
   const pending = inPeriod.filter(item => outstanding(item) > 0);
   const overdue = pending.filter(item => isOverdue(item, today));
@@ -74,22 +78,48 @@ export function DueDatesSchedule({
 
       <form className={`mt-6 flex flex-wrap items-end gap-3 p-4 ${panel}`} onSubmit={event => {
         event.preventDefault();
-        if (draft.start > draft.end) {
-          setError("A data final precisa ser igual ou posterior à data inicial.");
-          return;
-        }
-        setError("");
-        console.info("[Vencimentos] Aplicando filtro de período", { start: draft.start, end: draft.end });
+        setAnchor(null);
         onPeriodChange(draft);
       }}>
-        <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium @min-[650px]:max-w-48">Data inicial
-          <input required type="date" min="0001-01-01" max="9999-12-31" className={control} value={draft.start} aria-invalid={!!error} aria-describedby={error ? "date-error" : undefined} onChange={event => setDraft({ ...draft, start: event.target.value })} />
-        </label>
-        <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium @min-[650px]:max-w-48">Data final
-          <input required type="date" min="0001-01-01" max="9999-12-31" className={control} value={draft.end} aria-invalid={!!error} aria-describedby={error ? "date-error" : undefined} onChange={event => setDraft({ ...draft, end: event.target.value })} />
-        </label>
+        <fieldset className="w-full min-w-0">
+          <legend className="text-sm font-semibold">Período</legend>
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Escolha um mês. Para incluir mais meses, escolha também o último.
+            </p>
+            <div className="flex items-center gap-3">
+              <button type="button" aria-label="Ano anterior" disabled={year === 1}
+                className="grid size-11 place-items-center rounded-lg hover:bg-blue-100 hover:text-blue-900 disabled:opacity-40"
+                onClick={() => setYear(year - 1)}><Icon name="chevron" className="size-5 rotate-180" /></button>
+              <span aria-live="polite" className="font-semibold">{year}</span>
+              <button type="button" aria-label="Próximo ano" disabled={year === 9999}
+                className="grid size-11 place-items-center rounded-lg hover:bg-blue-100 hover:text-blue-900 disabled:opacity-40"
+                onClick={() => setYear(year + 1)}><Icon name="chevron" /></button>
+            </div>
+          </div>
+          <div className="mt-2 grid grid-cols-3 gap-1 @min-[420px]:grid-cols-6 @min-[850px]:grid-cols-12">
+            {Array.from({ length: 12 }, (_, index) => {
+              const month = `${String(year).padStart(4, "0")}-${String(index + 1).padStart(2, "0")}`;
+              const active = month >= first && month <= last;
+              const color = month === first || month === last ? "bg-blue-700 text-white"
+                : active ? "bg-blue-100 text-blue-900 dark:bg-blue-900 dark:text-blue-100"
+                : "bg-slate-100 dark:bg-slate-800";
+              return <button key={month} type="button" aria-pressed={active}
+                aria-label={monthLabel(month + "-01")}
+                className={`min-h-11 rounded-lg text-sm font-semibold capitalize hover:ring-2 hover:ring-blue-400 ${color}`}
+                onClick={() => {
+                  setDraft(getDueMonthRange(anchor ?? month, month));
+                  setAnchor(anchor ? null : month);
+                }}>
+                {dateLabel(month + "-01", { month: "short" }).replace(".", "")}
+              </button>;
+            })}
+          </div>
+        </fieldset>
+        <p aria-live="polite" className="my-auto flex-1 text-sm font-medium">
+          {monthLabel(draft.start)}{first !== last && ` até ${monthLabel(draft.end)}`}
+        </p>
         <button type="submit" className="min-h-11 w-full rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 @min-[650px]:w-auto">Aplicar período</button>
-        {error && <p id="date-error" role="alert" className="w-full text-sm text-red-800 dark:text-red-300">{error}</p>}
       </form>
 
       {paymentNotice && <p role={paymentNotice.error ? "alert" : "status"}

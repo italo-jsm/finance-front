@@ -47,9 +47,14 @@ function monthsBetween(period: DuePeriod) {
   return months;
 }
 
+export function getDueMonthRange(first: string, last: string): DuePeriod {
+  const [start, end] = first <= last ? [first, last] : [last, first];
+  return { start: `${start}-01`, end: lastDayOfMonth(end) };
+}
+
 export function getCurrentDuePeriod(today = getLocalDate()): DuePeriod {
   const month = today.slice(0, 7);
-  return { start: `${month}-01`, end: lastDayOfMonth(month) };
+  return getDueMonthRange(month, month);
 }
 
 export function getSuggestedFixedDueDate(expenseDate: string, dueDay?: number | null): string {

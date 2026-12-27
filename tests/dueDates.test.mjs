@@ -103,3 +103,10 @@ test('agenda preserva a revisão e conta a despesa recorrente uma vez',async t=>
   assert.equal(items.length,1);
   for(const field of ['recurringExpenseId','forecastType','estimateRevision','amountStatus']) assert.equal(items[0][field],row[field]);
 });
+
+test('seleção mensal inclui meses inteiros em qualquer ordem e atravessa o ano', () => {
+  const { getDueMonthRange } = require('../lib/dueDatesApi.ts');
+  assert.deepEqual(getDueMonthRange('2026-01', '2026-10'), { start: '2026-01-01', end: '2026-10-31' });
+  assert.deepEqual(getDueMonthRange('2028-02', '2027-12'), { start: '2027-12-01', end: '2028-02-29' });
+  assert.deepEqual(getDueMonthRange('2026-04', '2026-04'), { start: '2026-04-01', end: '2026-04-30' });
+});
