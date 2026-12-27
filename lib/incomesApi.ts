@@ -45,3 +45,6 @@ export async function updateIncome(id: string, payload: SaveIncomePayload, token
 export async function receiveIncome(id: string, receivedDate: string, token: string): Promise<Income> {
   return (await request(`/${encodeURIComponent(id)}/receive`, token, { method: 'POST', body: JSON.stringify({ receivedDate }) })).json();
 }
+export async function deleteIncome(id: string, token: string): Promise<void> {
+  await request(`/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
+}

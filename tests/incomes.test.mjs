@@ -71,3 +71,13 @@ test('falhas de receive, sessão e servidor são apresentadas sem resultado conf
   global.fetch = async () => { throw new TypeError('network'); };
   await assert.rejects(api().listIncomes('2026-10', 'token'), /conectar/);
 });
+
+test('exclusão autenticada de recebimento aceita resposta 204 sem corpo', async () => {
+  global.fetch = async (url, options) => {
+    assert.ok(url.endsWith('/incomes/income-id'));
+    assert.equal(options.method, 'DELETE');
+    assert.equal(options.headers.Authorization, 'Bearer token');
+    return new Response(null, { status: 204 });
+  };
+  await api().deleteIncome('income-id', 'token');
+});

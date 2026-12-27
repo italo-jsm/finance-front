@@ -13,19 +13,21 @@ type Props = {
   receivingId: string | null;
   disabled: boolean;
   onReceive: (income: Income) => void;
+  deletingId: string | null;
+  onDelete: (income: Income) => void;
   onEdit: (income: Income) => void;
   filtered?: boolean;
   onRetry?: () => void;
 };
 function displayDate(date: string) { return date.split('-').reverse().join('/'); }
 
-export function IncomeList({ incomes, accounts, sources, loading, error, receivingId, disabled, onReceive, onEdit, filtered, onRetry }: Props) {
+export function IncomeList({ incomes, accounts, sources, loading, error, receivingId, disabled, onReceive, onEdit, deletingId, onDelete, filtered, onRetry }: Props) {
   return (
     <>
       {loading && <p role="status" className="mt-4 text-sm">{incomes.length ? 'Atualizando recebimentos…' : 'Carregando recebimentos…'}</p>}
       {error && <div className="mt-4 space-y-2">
         <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>
-        {onRetry && <button type="button" disabled={loading} onClick={onRetry} className="min-h-11 rounded-lg border px-3">Tentar novamente</button>}
+        {onRetry && <button type="button" disabled={loading || deletingId != null} onClick={onRetry} className="min-h-11 rounded-lg border px-3">Tentar novamente</button>}
       </div>}
       {!loading && !error && !incomes.length && <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">{filtered ? 'Nenhum recebimento encontrado com esses filtros.' : 'Nenhum recebimento previsto neste mês.'}</p>}
       {incomes.length > 0 && <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">{incomes.length} {incomes.length === 1 ? 'recebimento' : 'recebimentos'}</p>}
@@ -45,7 +47,7 @@ export function IncomeList({ incomes, accounts, sources, loading, error, receivi
                     <p className="mt-1 text-sm">Conta: {accountName}</p>
                     <p className="mt-1 text-sm">{received ? `Recebido${income.receivedDate ? ` em ${displayDate(income.receivedDate)}` : ''}` : 'Pendente'}</p>
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-4">
                     <label className="flex items-center gap-2 text-sm">
                       <input type="checkbox" checked={received} disabled={received || disabled || receiving}
                         aria-label={`Recebido: ${sourceName}, ${displayDate(income.expectedDate)}, ${income.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
@@ -53,6 +55,14 @@ export function IncomeList({ incomes, accounts, sources, loading, error, receivi
                       {receiving ? 'Confirmando...' : 'Recebido'}
                     </label>
                     {!received && <button type="button" disabled={disabled || receiving} onClick={() => onEdit(income)} className="rounded-md border border-blue-500 px-3 py-1 text-sm text-blue-600 disabled:opacity-60 dark:text-blue-200">Editar</button>}
+                    {!received && <button type="button" disabled={disabled || receiving}
+                      className="rounded-md border border-red-500 px-3 py-1 text-sm text-red-700 disabled:opacity-60 dark:text-red-300"
+                      onClick={() => {
+                        const amount = income.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                        if (window.confirm(`Excluir o recebimento de ${sourceName} no valor de ${amount}, previsto para ${displayDate(income.expectedDate)}? Esta ação não pode ser desfeita.`)) onDelete(income);
+                      }}>
+                      {deletingId === income.id ? 'Excluindo…' : 'Excluir'}
+                    </button>}
                   </div>
                 </div>
               </li>

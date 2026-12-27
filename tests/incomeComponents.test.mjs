@@ -15,11 +15,11 @@ test('listagem apresenta competência, previsão, saldo de renda e checkbox pend
   const html = list({});
   assert.match(html, /09\/2026/); assert.match(html, /05\/10\/2026/); assert.match(html, /Salário/); assert.match(html, /Corrente/);
   assert.match(html, /type="checkbox"/); assert.doesNotMatch(html, /checked=""/);
-  assert.match(html, /Editar/); assert.match(html, /Pendente/);
+  assert.match(html, /Excluir/); assert.match(html, /Editar/); assert.match(html, /Pendente/);
 });
 test('recebido permanece marcado, desabilitado e sem botão editar', () => {
   const html = list({ incomes: [{ ...pending, receivedDate: '2026-10-12', status: 'RECEIVED' }] });
-  assert.match(html, /checked=""/); assert.match(html, /disabled=""/); assert.doesNotMatch(html, />Editar</);
+  assert.match(html, /checked=""/); assert.match(html, /disabled=""/); assert.doesNotMatch(html, />(Editar|Excluir)</);
   assert.match(html, /12\/10\/2026/);
 });
 test('requisição em andamento desabilita checkbox sem marcar antecipadamente', () => {

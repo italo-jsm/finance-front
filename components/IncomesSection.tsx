@@ -8,7 +8,7 @@ import { IncomeList } from '@/components/IncomeList';
 import { ListToolbar } from './ListToolbar';
 import { RecordFormModal } from './FormModal';
 import { buildIncomePayload, getLocalDate, incomeToForm, isValidMonth } from '@/lib/incomeForm';
-import { createIncome, listIncomes, receiveIncome, updateIncome } from '@/lib/incomesApi';
+import { createIncome, deleteIncome, IncomeApiError, listIncomes, receiveIncome, updateIncome } from '@/lib/incomesApi';
 import { emptyIncomeForm, type Income } from '@/types/income';
 import type { AccountSummary } from '@/types/account';
 
@@ -43,7 +43,8 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
   const request = useRef<AbortController | null>(null);
   const mounted = useRef(false);
   const busy = useRef(false);
-  const mutationInProgress = submitting || receivingId !== null;
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const mutationInProgress = deletingId !== null || submitting || receivingId !== null;
   const checkingAccounts = accounts.filter(account => account.accountType === 'CHECKING_ACCOUNT');
   const prerequisitesMissing = sourcesLoading || accountsLoading || Boolean(sourcesError || accountsError) || !sources.length || !checkingAccounts.length;
 
@@ -131,6 +132,29 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
     }
   }
 
+  async function remove(income: Income) {
+    if (busy.current || loading || loadedMonth !== month || income.receivedDate !== null || income.status === 'RECEIVED') return;
+    busy.current = true;
+    setDeletingId(income.id); setError(''); setSuccess('');
+    try {
+      const token = await tokenGetter.current();
+      if (!mounted.current) return;
+      await deleteIncome(income.id, token);
+      if (!mounted.current) return;
+      setIncomes(current => current.filter(item => item.id !== income.id));
+      setSuccess('Recebimento excluído com sucesso.');
+    } catch (error) {
+      if (!mounted.current) return;
+      setError(errorMessage(error));
+      if (error instanceof IncomeApiError && (error.status === 404 || error.code === 'INCOME_ALREADY_RECEIVED')) {
+        await reload(month);
+      }
+    } finally {
+      busy.current = false;
+      if (mounted.current) setDeletingId(null);
+    }
+  }
+
   function edit(income: Income) {
     if (busy.current || loadedMonth !== month || income.receivedDate !== null || income.status === 'RECEIVED') return;
     setValues(incomeToForm(income)); setEditingId(income.id); setError(''); setSuccess('');
@@ -167,7 +191,7 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">Exibindo o resultado anterior de {loadedMonth.split('-').reverse().join('/')}.</p>
       )}
       <IncomeList incomes={visibleIncomes} accounts={accounts} sources={sources} loading={loading} error={listError} receivingId={receivingId}
-        disabled={mutationInProgress || loading || loadedMonth !== month} onReceive={receive} onEdit={edit}
+        disabled={mutationInProgress || loading || loadedMonth !== month} deletingId={deletingId} onDelete={remove} onReceive={receive} onEdit={edit}
         filtered={Boolean(filters.account || filters.source || filters.status)} onRetry={() => void reload(month)} />
       {formOpen && <RecordFormModal title={editingId ? 'Editar recebimento' : 'Novo recebimento'} dirty={dirty} saving={submitting} onDismiss={resetForm}>
         {(cancel) => <>
