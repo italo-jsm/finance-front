@@ -1,5 +1,6 @@
 'use client';
 
+import { IncomeTaxSummary } from './IncomeTaxSummary';
 import type { AccountSummary } from '@/types/account';
 import type { IncomeSource } from '@/types/incomeSource';
 import type { Income } from '@/types/income';
@@ -46,6 +47,7 @@ export function IncomeList({ incomes, accounts, sources, loading, error, receivi
                 <div className="flex flex-col justify-between gap-4 sm:flex-row">
                   <div className="min-w-0">
                     <p className="break-words font-semibold">{sourceName} — {income.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                    <IncomeTaxSummary amount={income.amount} rate={income.taxRate} />
                     <p className="mt-1 text-sm">Competência: {displayDate(income.competence)} • Previsão: {displayDate(income.expectedDate)}</p>
                     <p className="mt-1 text-sm">Conta: {accountName}</p>
                     <p className="mt-1 text-sm">{received ? `Recebido${income.receivedDate ? ` em ${displayDate(income.receivedDate)}` : ''}` : 'Pendente'}</p>

@@ -77,6 +77,7 @@ const createEmptyExpense = (): Expense => ({
 
 type ExpenseApiItem = import("../types/expense").AdjustmentFields & Partial<{
   expenseId: string;
+  incomeId: string | null;
   id: string;
   description: string;
   amount: number;
@@ -259,6 +260,7 @@ function normalizeExpense(apiExpense: ExpenseApiItem, accounts: AccountSummary[]
   const amount = apiExpense.amount ?? apiExpense.value ?? 0;
 
   return {
+    incomeId: apiExpense.incomeId,
     expenseId: apiExpense.expenseId ?? apiExpense.id,
     date: apiExpense.expenseDate ?? apiExpense.eventDate ?? apiExpense.date ?? "",
     dueDate: apiExpense.dueDate,
@@ -728,7 +730,7 @@ export default function Home() {
   };
 
   const openExpenseForm = (item: Expense) => {
-    if (expenseFormOpen || pendingExpense.current) return;
+    if (item.incomeId || expenseFormOpen || pendingExpense.current) return;
     loadExpenseForm(item);
     setExpenseFormOpen(true);
   };
@@ -883,6 +885,7 @@ export default function Home() {
   const handleDelete = (index: number) => {
     const currentExpense = expenses[index];
     if (expenseFormLocked || pendingExpense.current) return;
+    if (currentExpense?.incomeId) return;
     if (!currentExpense?.expenseId) {
       alert("Nao foi possivel identificar a despesa para exclusao.");
       return;
@@ -1227,6 +1230,15 @@ export default function Home() {
 
     if (activeMenu === "incomes") {
       return <IncomesSection accounts={accounts} accountsLoading={isLoadingAccounts} accountsError={accountsError}
+        onIncomeChange={(incomeId, seriesCancelled) => {
+          const selectedIncome = payment.selected?.incomeId;
+          if (selectedIncome && (seriesCancelled || selectedIncome === incomeId)) payment.cancel();
+          if (historyFilters.current) {
+            setExpenseHistory([]);
+            void searchExpenseHistory(historyFilters.current);
+          }
+          void refreshRecentExpenses();
+        }}
         onAccountsChange={async () => {
           try { await fetchAccounts(await getAccessToken()); }
           catch (error) {

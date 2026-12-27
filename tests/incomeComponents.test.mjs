@@ -64,3 +64,13 @@ test('duração mensal aparece apenas no cadastro recorrente', () => {
   assert.match(render(false), /Total de meses/);
   assert.doesNotMatch(render(true), /Repetir mensalmente|Total de meses/);
 });
+
+test('imposto usa a alíquota do lançamento, arredonda meio centavo e preserva isentos', () => {
+  const props = { sources: [{ ...sources[0], taxRate: 8 }] };
+  assert.doesNotMatch(list(props), /Imposto/);
+  const html = list({ ...props, incomes: [{ ...pending, amount: 15000, taxRate: 6 }] });
+  assert.match(html, /Imposto.*6%.*900,00/);
+  assert.match(html, /Líquido.*14\.100,00/);
+  assert.match(list({ incomes: [{ ...pending, amount: 0.25, taxRate: 6 }] }), /0,02.*0,23/);
+  assert.doesNotMatch(list({ incomes: [{ ...pending, amount: 0.08, taxRate: 6 }] }), /Imposto/);
+});

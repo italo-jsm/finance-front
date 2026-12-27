@@ -100,3 +100,8 @@ test('interrompe a série com POST autenticado sem corpo', async () => {
   };
   await api().cancelIncomeRecurrence('a/b', 'token');
 });
+
+test('explica o bloqueio quando o imposto já tem pagamento', async () => {
+  global.fetch = async () => Response.json({ code: 'INCOME_TAX_ALREADY_PAID' }, { status: 400 });
+  await assert.rejects(api().deleteIncome('id', 'token'), /imposto.*pagamento/i);
+});

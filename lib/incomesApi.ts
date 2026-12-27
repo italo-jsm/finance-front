@@ -23,6 +23,7 @@ async function request(path: string, token: string, options: RequestInit = {}) {
     };
     const codes: Record<string, string> = {
       INCOME_RECURRENCE_INVALID: 'Escolha de 2 a 120 meses, com término até dezembro de 9999.',
+      INCOME_TAX_ALREADY_PAID: 'O imposto vinculado já tem pagamento parcial ou integral. Não é possível alterar ou excluir o recebimento nem cancelar uma série que o exclua.',
       INCOME_ALREADY_RECEIVED: 'Este recebimento já foi confirmado. Atualize a lista.',
       INCOME_RECEIVED_DATE_REQUIRED: 'Informe a data do recebimento.',
       INCOME_RECEIVED_DATE_INVALID: 'A data do recebimento não pode estar no futuro. Confira a data do seu dispositivo.',

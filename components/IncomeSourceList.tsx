@@ -12,6 +12,7 @@ export function IncomeSourceList({ sources, loading, error, onRetry, onEdit, fil
     <div className="min-w-0"><h3 className="break-words font-semibold">{source.name}</h3><p className="text-sm text-slate-600 dark:text-slate-300">{incomeSourceTypeLabels[source.type] ?? source.type}</p><dl className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
       <div><dt className="text-slate-600 dark:text-slate-300">Dia previsto</dt><dd>{source.expectedDay == null ? 'Não informado' : `Dia ${source.expectedDay}`}</dd></div>
       <div><dt className="text-slate-600 dark:text-slate-300">Valor estimado</dt><dd>{source.estimatedAmount == null ? 'Não informado' : currency.format(source.estimatedAmount)}</dd></div>
+      {source.taxRate != null && <div><dt className="text-slate-600 dark:text-slate-300">Imposto automático</dt><dd>{source.taxRate.toLocaleString('pt-BR')}%</dd></div>}
     </dl>{source.description && <p className="mt-2 whitespace-pre-wrap break-words text-sm">{source.description}</p>}</div>
     <button type="button" aria-disabled={editDisabled} onClick={() => onEdit(source.id)} aria-label={`Editar ${source.name}`} className="shrink-0 rounded-md border border-blue-500 px-3 py-2 text-sm text-blue-700 aria-disabled:opacity-60 dark:text-blue-200">Editar</button>
   </li>)}</ul>}

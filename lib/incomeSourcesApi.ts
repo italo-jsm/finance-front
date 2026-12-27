@@ -25,6 +25,7 @@ async function request(token: string, id = '', options: RequestInit = {}) {
       INCOME_SOURCE_EXPECTED_DAY_REQUIRED: 'Informe o dia previsto do recebimento.',
       INCOME_SOURCE_EXPECTED_DAY_INVALID: 'O dia previsto deve ser um inteiro entre 1 e 31.',
       INCOME_SOURCE_ESTIMATED_AMOUNT_REQUIRED: 'Informe o valor estimado da renda.',
+      INCOME_SOURCE_TAX_RATE_INVALID: 'Informe uma alíquota entre 0,01% e 100%, com até duas casas decimais.',
       INCOME_SOURCE_ESTIMATED_AMOUNT_INVALID: 'O valor estimado deve ser positivo e ter até duas casas decimais.',
     };
     const message = (response.status === 400 ? validationMessages[payload?.code] : undefined) ?? messages[response.status] ?? 'Não foi possível concluir a operação. Tente novamente.';

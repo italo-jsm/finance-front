@@ -28,7 +28,7 @@ export function ExpensePaymentAction({ expense, accounts = [], onPay, blocked = 
     {payment && <span>{payment.paymentDate.split('-').reverse().join('/')} • {paymentMethods[payment.paymentMethod] ?? payment.paymentMethod}{source ? ` • ${source.name}` : ''}</span>}
     {onPay && canPayExpense(expense) && <button type="button" disabled={blocked} onClick={() => onPay(expense)}
       className="rounded-md border border-emerald-600 px-3 py-1 text-xs font-semibold text-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 dark:text-emerald-200">
-      {expense.recurringExpenseId ? "Registrar pagamento" : "Marcar como paga"}
+      {expense.incomeId ? "Pagar imposto" : expense.recurringExpenseId ? "Registrar pagamento" : "Marcar como paga"}
     </button>}
   </div>;
 }

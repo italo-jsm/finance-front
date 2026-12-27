@@ -25,13 +25,19 @@ export function buildIncomeSourcePayload(values: IncomeSourceFormValues): SaveIn
   if (cents <= BigInt(0) || cents > BigInt(Number.MAX_SAFE_INTEGER) || serializedCents !== cents) {
     throw new Error('Informe um valor estimado válido que possa ser representado sem perda de centavos.');
   }
-  return { name: values.name.trim(), type: values.type, description: values.description.trim() ? values.description : null, expectedDay, estimatedAmount };
+  const rate = values.taxRate.trim().replace(',', '.');
+  const taxRate = rate ? Number(rate) : null;
+  if (taxRate !== null && (!/^\d+(\.\d{1,2})?$/.test(rate) || taxRate <= 0 || taxRate > 100)) {
+    throw new Error('Informe uma alíquota entre 0,01% e 100%, com até duas casas decimais.');
+  }
+  return { name: values.name.trim(), type: values.type, description: values.description.trim() ? values.description : null, expectedDay, estimatedAmount, taxRate };
 }
 
 export function incomeSourceToForm(source: IncomeSource): IncomeSourceFormValues {
   return {
     name: source.name, type: source.type, description: source.description ?? '',
     expectedDay: source.expectedDay == null ? '' : String(source.expectedDay),
+    taxRate: source.taxRate == null ? '' : String(source.taxRate).replace('.', ','),
     estimatedAmount: source.estimatedAmount == null ? '' : String(source.estimatedAmount),
   };
 }

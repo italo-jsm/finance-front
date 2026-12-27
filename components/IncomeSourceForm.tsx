@@ -19,6 +19,15 @@ export function IncomeSourceForm({ values, onChange, onSubmit, onCancel, editing
           <p id="income-source-amount-help" className="mt-1 text-sm text-slate-600 dark:text-slate-300">Use vírgula ou ponto decimal, sem separadores de milhar. Ex: 7500,00.</p>
         </div>
       </div>
+      <div>
+        <label htmlFor="income-source-rate" className="block text-sm font-medium">Alíquota de imposto (%)</label>
+        <input id="income-source-rate" type="text" inputMode="decimal" aria-describedby="income-source-rate-help"
+          value={values.taxRate} onChange={event => onChange({ ...values, taxRate: event.target.value })}
+          placeholder="Ex.: 6" className={fieldClass} />
+        <p id="income-source-rate-help" className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          Cada novo recebimento gera uma despesa pendente na mesma conta. Deixe em branco para desativar. Os lançamentos anteriores mantêm a alíquota original.
+        </p>
+      </div>
       <div><label htmlFor="income-source-description" className="block text-sm font-medium">Descrição (opcional)</label><textarea id="income-source-description" rows={3} value={values.description} onChange={event => onChange({ ...values, description: event.target.value })} className={fieldClass} /></div>
     </fieldset>
     {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}

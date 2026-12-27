@@ -3,12 +3,14 @@
 import type { FormEvent } from 'react';
 import type { AccountSummary } from '@/types/account';
 import type { IncomeSource } from '@/types/incomeSource';
-import type { IncomeFormValues } from '@/types/income';
+import { IncomeTaxSummary } from './IncomeTaxSummary';
+import type { Income, IncomeFormValues } from '@/types/income';
 
 type Props = {
   values: IncomeFormValues;
   accounts: AccountSummary[];
   sources: IncomeSource[];
+  original?: Income;
   editing: boolean;
   disabled: boolean;
   submitting: boolean;
@@ -19,7 +21,9 @@ type Props = {
 };
 const fieldClass = 'mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 
-export function IncomeForm({ values, accounts, sources, editing, disabled, submitting, error, onChange, onSubmit, onCancel }: Props) {
+export function IncomeForm({ original, values, accounts, sources, editing, disabled, submitting, error, onChange, onSubmit, onCancel }: Props) {
+  const rate = original && original.incomeSourceId === values.incomeSourceId
+    ? original.taxRate : sources.find(source => source.id === values.incomeSourceId)?.taxRate;
   const checkingAccounts = accounts.filter(account => account.accountType === 'CHECKING_ACCOUNT');
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4">
@@ -41,6 +45,7 @@ export function IncomeForm({ values, accounts, sources, editing, disabled, submi
             <label htmlFor="income-amount" className="block text-sm font-medium">Valor (R$) *</label>
             <input required id="income-amount" type="text" inputMode="decimal" value={values.amount} aria-describedby="income-amount-help" onChange={event => onChange({ ...values, amount: event.target.value })} placeholder="Ex: 500,00" className={fieldClass} />
             <p id="income-amount-help" className="mt-1 text-sm text-slate-500 dark:text-slate-400">Use vírgula ou ponto decimal, sem separadores de milhar.</p>
+            <IncomeTaxSummary amount={values.amount} rate={rate} />
           </div>
           <div>
             <label htmlFor="income-expected-date" className="block text-sm font-medium">Data prevista *</label>

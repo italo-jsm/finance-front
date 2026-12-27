@@ -3,6 +3,7 @@ export type Income = {
   incomeSourceId: string;
   competence: string;
   amount: number;
+  taxRate?: number | null;
   expectedDate: string;
   accountId: string;
   receivedDate: string | null;

@@ -26,6 +26,7 @@ export type AdjustmentFields = {
 
 export type Expense = AdjustmentFields & {
   expenseId?: string;
+  incomeId?: string | null;
   date: string;
   dueDate?: string | null;
   effectiveDueDate?: string | null;

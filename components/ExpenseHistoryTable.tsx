@@ -224,7 +224,7 @@ export function ExpenseHistoryTable({
                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
                   <ExpensePaymentAction getAccessToken={getAccessToken} adjustmentVersion={adjustmentVersion} expense={expense} accounts={paymentAccounts} onPay={onPay} blocked={paymentBusy || paymentBlockedIds?.has(expense.expenseId ?? '')} />
                   <ExpenseReversalAction expense={expense} busy={reversingId === expense.expenseId} blocked={reversalBlockedIds.has(expense.expenseId ?? "")} onReverse={onReverse} />
-                  {expense.expenseId ? (
+                  {expense.incomeId ? <span className="text-xs font-medium text-blue-700 dark:text-blue-300">Imposto automático</span> : expense.expenseId ? (
                     <button
                       type="button"
                       onClick={() => onEdit(expense.expenseId as string)}
@@ -269,7 +269,7 @@ export function ExpenseHistoryTable({
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           <ExpensePaymentAction getAccessToken={getAccessToken} adjustmentVersion={adjustmentVersion} expense={expense} accounts={paymentAccounts} onPay={onPay} blocked={paymentBusy || paymentBlockedIds?.has(expense.expenseId ?? '')} />
                   <ExpenseReversalAction expense={expense} busy={reversingId === expense.expenseId} blocked={reversalBlockedIds.has(expense.expenseId ?? "")} onReverse={onReverse} />
-                          {expense.expenseId ? (
+                          {expense.incomeId ? <span className="text-xs font-medium text-blue-700 dark:text-blue-300">Imposto automático</span> : expense.expenseId ? (
                             <button
                               type="button"
                               onClick={() => onEdit(expense.expenseId as string)}

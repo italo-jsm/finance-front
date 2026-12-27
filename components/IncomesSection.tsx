@@ -17,10 +17,11 @@ type Props = {
   accountsLoading: boolean;
   accountsError: string;
   onAccountsChange: () => Promise<void>;
+  onIncomeChange: (incomeId: string | null, seriesCancelled?: boolean) => void;
 };
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
 
-export function IncomesSection({ accounts, accountsLoading, accountsError, onAccountsChange }: Props) {
+export function IncomesSection({ accounts, accountsLoading, accountsError, onAccountsChange, onIncomeChange }: Props) {
   const { getAccessToken } = useAuth();
   const { sources, loading: sourcesLoading, error: sourcesError } = useIncomeSources();
   const tokenGetter = useRef(getAccessToken);
@@ -94,6 +95,7 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
       if (editingId) await updateIncome(editingId, payload, token);
       else await createIncome(payload, token);
       if (!mounted.current) return;
+      onIncomeChange(editingId);
       // A successful write stays successful even if the following query fails.
       resetForm();
       const savedMonth = payload.expectedDate.slice(0, 7);
@@ -143,6 +145,7 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
       if (!mounted.current) return;
       await deleteIncome(income.id, token);
       if (!mounted.current) return;
+      onIncomeChange(income.id);
       setIncomes(current => current.filter(item => item.id !== income.id));
       setSuccess('Recebimento excluído com sucesso.');
     } catch (error) {
@@ -166,6 +169,7 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
       if (!mounted.current) return;
       await cancelIncomeRecurrence(id, token);
       if (!mounted.current) return;
+      onIncomeChange(null, true);
       setSuccess('Recorrência interrompida. As pendências futuras foram removidas.');
       setLoadedMonth(''); setIncomes([]);
       await reload(month);
@@ -224,7 +228,7 @@ export function IncomesSection({ accounts, accountsLoading, accountsError, onAcc
           {(sourcesError || accountsError) && <p role="alert" className="text-red-700 dark:text-red-300">{sourcesError || accountsError}</p>}
           {!sourcesLoading && !sourcesError && !sources.length && <p className="text-sm">Cadastre uma fonte de renda em Fontes de renda para continuar.</p>}
           {!accountsLoading && !accountsError && !checkingAccounts.length && <p className="text-sm">Cadastre uma conta corrente em Contas para continuar.</p>}
-          <IncomeForm values={values} accounts={accounts} sources={sources} editing={Boolean(editingId)} disabled={mutationInProgress || prerequisitesMissing} submitting={submitting} error={error}
+          <IncomeForm original={incomes.find(income => income.id === editingId)} values={values} accounts={accounts} sources={sources} editing={Boolean(editingId)} disabled={mutationInProgress || prerequisitesMissing} submitting={submitting} error={error}
             onChange={(next) => { setValues(next); setDirty(true); }} onSubmit={save} onCancel={cancel} />
         </>}
       </RecordFormModal>}

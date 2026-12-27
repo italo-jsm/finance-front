@@ -146,3 +146,28 @@ test('média móvel permite informar valor sem conta, sem propagação',()=>{
   assert.match(html,/Valor real/);
   assert.doesNotMatch(html,/próximas parcelas|Conta corrente|Data do pagamento/);
 });
+
+test('imposto automático permite quitar o saldo e oculta edição e exclusão', () => {
+  const { ExpenseList } = require('../components/ExpenseList.tsx');
+  const { ExpensePaymentForm } = require('../components/ExpensePaymentForm.tsx');
+  const item = { ...expense, incomeId: 'income', accountId: 'a', totalPaid: 10, paymentStatus: 'PARTIALLY_PAID' };
+  const html = markup(ExpenseList, { expenses: [item], onPay() {}, reversalBlockedIds: new Set() });
+  assert.match(html, /Imposto automático/);
+  assert.match(html, /Pagar imposto/);
+  assert.doesNotMatch(html, /Editar|Excluir/);
+  const form = markup(ExpensePaymentForm, { expense: item, accounts: [account] });
+  assert.match(form, /Saldo a pagar.*190,00/);
+  assert.match(form, /value="a" selected/);
+});
+
+test('histórico em cartões e tabela protege apenas impostos vinculados', () => {
+  const { ExpenseHistoryTable } = require('../components/ExpenseHistoryTable.tsx');
+  const render = incomeId => markup(ExpenseHistoryTable, {
+    expenses: [{ ...expense, incomeId, category: 'TAXES' }], accounts: [account],
+    reversalBlockedIds: new Set(), hasSearched: true, onPay() {}, onEdit() {},
+  });
+  const linked = render('income');
+  assert.equal((linked.match(/Pagar imposto/g) ?? []).length, 2);
+  assert.doesNotMatch(linked, /Editar/);
+  assert.match(render(null), /Editar/);
+});

@@ -7,10 +7,12 @@ import { recurringAdjustment, billCents, localToday, paymentMethods, validateExp
 export function ExpensePaymentForm({ expense, accounts, busy, error, onSubmit, onCancel, invoice = false, confirmOnly = false, getAccessToken }: {
   getAccessToken?: () => Promise<string>;
   confirmOnly?: boolean;
-  expense: Pick<Expense, 'description' | 'value' | 'adjustmentType' | 'estimateRevision' | 'expenseId' | 'forecastType' | 'recurringExpenseId' | 'amountStatus' | 'originalAmount'>; accounts: AccountSummary[]; busy: boolean; error?: string; invoice?: boolean;
+  expense: Partial<Pick<Expense, 'accountId' | 'incomeId' | 'totalPaid'>> & Pick<Expense, 'description' | 'value' | 'adjustmentType' | 'estimateRevision' | 'expenseId' | 'forecastType' | 'recurringExpenseId' | 'amountStatus' | 'originalAmount'>; accounts: AccountSummary[]; busy: boolean; error?: string; invoice?: boolean;
   onSubmit: (payload: ExpensePaymentPayload) => void; onCancel: () => void;
 }) {
-  const [payload, setPayload] = useState<ExpensePaymentPayload>({ paidFromAccountId: '', paymentDate: localToday(), paymentMethod: '' });
+  const available = accounts.filter(a => a.accountType === 'CHECKING_ACCOUNT' && a.active !== false);
+  const taxAccount = expense.incomeId && available.find(a => a.accountId === expense.accountId);
+  const [payload, setPayload] = useState<ExpensePaymentPayload>({ paidFromAccountId: taxAccount ? taxAccount.accountId : '', paymentDate: localToday(), paymentMethod: '' });
   const [validation, setValidation] = useState('');
   const moving = !invoice && !!expense.recurringExpenseId && expense.forecastType === "MOVING_AVERAGE";
   const confirmed = moving && expense.amountStatus === "CONFIRMED";
@@ -20,7 +22,9 @@ export function ExpensePaymentForm({ expense, accounts, busy, error, onSubmit, o
   const cents = billCents(bill);
   const predicted = confirmed ? expense.originalAmount ?? expense.value : expense.value;
   const delta = (cents ?? 0) - Math.round(predicted * 100);
-  const available = accounts.filter(a => a.accountType === 'CHECKING_ACCOUNT' && a.active !== false);
+  const payable = expense.incomeId
+    ? (Math.round(expense.value * 100) - Math.round((expense.totalPaid ?? 0) * 100)) / 100
+    : predicted;
   function submit(event: FormEvent) {
     event.preventDefault();
     const message = confirmOnly ? "" : validateExpensePayment(payload, accounts, invoice); setValidation(message);
@@ -35,7 +39,7 @@ export function ExpensePaymentForm({ expense, accounts, busy, error, onSubmit, o
   const inputClass = 'mt-1 w-full rounded-md border border-slate-400 bg-white p-2 text-slate-900 dark:bg-slate-900 dark:text-slate-100';
   return <section aria-label={confirmOnly ? "Informar valor real" : "Registrar pagamento"} className="mb-6 rounded-xl border border-emerald-600 bg-white p-4 dark:bg-slate-800">
     <h2 className="text-lg font-semibold">{confirmOnly ? "Informar valor real" : "Registrar pagamento"} — {expense.description}</h2>
-    <p>{moving || manual ? "Valor previsto" : "Valor integral"}: {predicted.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+    <p>{expense.incomeId ? "Saldo a pagar" : moving || manual ? "Valor previsto" : "Valor integral"}: {payable.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
     <form onSubmit={submit} className="mt-4 space-y-3">
       <fieldset disabled={busy} className="min-w-0 space-y-3">
         {(manual || moving) && <div className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">

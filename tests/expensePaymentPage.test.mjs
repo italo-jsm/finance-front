@@ -412,3 +412,26 @@ test('confirmar valor em Despesas mantém a cobrança disponível para pagamento
   assert.equal(r.props('ExpenseList').paymentBlockedIds.has('e'),false);
   r.unmount();
 });
+
+test('alterar recebimento atualiza o imposto no histórico e fecha a cobrança desatualizada', async () => {
+  let amount = 900;
+  global.fetch = async url => Response.json(url.includes('/expenses')
+    ? { expenses: [{ ...bill, incomeId: 'income', category: 'TAXES', amount }] }
+    : [account(1000)]);
+  const r = runtime();
+  await r.settle();
+  r.menu('expenseHistory');
+  await r.props('ExpenseHistoryTable').onSearch({ dateFrom: '2026-10-01', dateTo: '2026-10-31', category: 'TAXES' });
+  await r.settle();
+  const history = r.props('ExpenseHistoryTable');
+  assert.equal(history.expenses[0].incomeId, 'income');
+  history.onPay(history.expenses[0]);
+  r.menu('incomes');
+  amount = 1080;
+  r.props('IncomesSection').onIncomeChange('income');
+  await r.settle();
+  r.menu('expenseHistory');
+  assert.equal(r.node('ExpensePaymentForm'), null);
+  assert.equal(r.props('ExpenseHistoryTable').expenses[0].value, 1080);
+  r.unmount();
+});

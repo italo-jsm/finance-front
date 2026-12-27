@@ -54,10 +54,10 @@ test('fonte indisponível e sessão expirada preservam status', async () => {
 });
 
 const form = () => require('../lib/incomeSourceForm.ts');
-const validForm = { name: ' Salário ', type: 'SALARY', description: '', expectedDay: '10', estimatedAmount: '7500,25' };
+const validForm = { name: ' Salário ', type: 'SALARY', description: '', expectedDay: '10', estimatedAmount: '7500,25', taxRate: '' };
 test('formulário produz dia e valor numéricos e mantém centavos', () => {
   assert.deepEqual(form().buildIncomeSourcePayload(validForm), {
-    name: 'Salário', type: 'SALARY', description: null, expectedDay: 10, estimatedAmount: 7500.25,
+    name: 'Salário', type: 'SALARY', description: null, expectedDay: 10, estimatedAmount: 7500.25, taxRate: null,
   });
   assert.equal(form().buildIncomeSourcePayload({ ...validForm, estimatedAmount: '0.01' }).estimatedAmount, 0.01);
 });
@@ -74,7 +74,7 @@ test('valor estimado rejeita ausência, zero, negativos e precisão inválida', 
 });
 test('edição preenche os campos recebidos e preserva registros antigos sem estimativa', () => {
   assert.deepEqual(form().incomeSourceToForm({ id: 'abc', name: 'Salário', type: 'SALARY', description: null, expectedDay: 31, estimatedAmount: 1234.56 }), {
-    name: 'Salário', type: 'SALARY', description: '', expectedDay: '31', estimatedAmount: '1234.56',
+    name: 'Salário', type: 'SALARY', description: '', expectedDay: '31', estimatedAmount: '1234.56', taxRate: '',
   });
   const legacy = form().incomeSourceToForm({ id: 'abc', name: 'Salário', type: 'SALARY', description: null, expectedDay: null, estimatedAmount: null });
   assert.equal(legacy.expectedDay, ''); assert.equal(legacy.estimatedAmount, '');
@@ -83,5 +83,16 @@ test('servidor identifica erros de dia e valor com mensagens específicas', asyn
   for (const code of ['INCOME_SOURCE_EXPECTED_DAY_REQUIRED', 'INCOME_SOURCE_EXPECTED_DAY_INVALID', 'INCOME_SOURCE_ESTIMATED_AMOUNT_REQUIRED', 'INCOME_SOURCE_ESTIMATED_AMOUNT_INVALID']) {
     global.fetch = async () => Response.json({ code }, { status: 400 });
     await assert.rejects(api().createIncomeSource({}, 'token'), error => error.code === code && (code.includes('DAY') ? /dia/i : /valor/i).test(error.message));
+  }
+});
+
+test('alíquota opcional preserva o percentual ao editar e permite desativar', () => {
+  const edited = form().incomeSourceToForm({ ...validForm, taxRate: 6.25 });
+  assert.equal(edited.taxRate, '6,25');
+  for (const [taxRate, expected] of [['', null], ['6', 6], ['6,25', 6.25], ['0.01', 0.01], ['100', 100]]) {
+    assert.equal(form().buildIncomeSourcePayload({ ...validForm, taxRate }).taxRate, expected);
+  }
+  for (const taxRate of ['0', '-1', '100.01', '6,001', '1e2', 'abc']) {
+    assert.throws(() => form().buildIncomeSourcePayload({ ...validForm, taxRate }), /alíquota/i);
   }
 });
